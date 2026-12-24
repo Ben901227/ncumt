@@ -1,19 +1,19 @@
 # Laravel 8 → 13 升級計畫
 
-撰寫日期：2026-12-25。試跑基準：`fix/authorization-holes` 的 0a200dc，當時有 108 個測試。之後同一個 PR 又加入登入與個資、租借、套件更新、HTML 過濾等修正與更多測試，**這些還沒有在 9–13 試跑過**，開工前要重跑一次「步驟 0」的檢查。
+撰寫日期：2026-12-25，同日在 #117 合併後重新評估。試跑基準：上游 `main` 的 b983bd6，共 216 個測試。之後若又有大改動，開工前要重跑一次「步驟 0」的檢查。
 
 ## 結論
 
-- **可行，而且程式碼改動不大。** 已在拋棄式目錄從 8 一路升到 13，每一步都通過當時的全部 108 個測試。扣除 `composer.lock`，共動到 30 個檔案，約 100 行新增、220 行刪除。
+- **可行，而且程式碼改動不大。** 以含 #117 的 main 重新試跑，步驟 0 與 9–13 每一版都通過全部 216 個測試。扣除 `composer.lock`，共動到 33 個檔案，約 120 行新增、180 行刪除。
 - **目標是 13，12 只是中繼。** 12 的安全更新到 2027-02-24，13 到 2028-03-17。
-- **建議分 7 個 PR，正式站部署 4 次**：準備工作、Laravel 9、Laravel 10 + Livewire 3、Laravel 13。
+- **建議分 7 個 PR，正式站部署 3 次**（原本建議 4 次）：步驟 0 + Laravel 9、Laravel 10 + Livewire 3、Laravel 11–13。**#117 要先單獨部署並確認穩定**，不能和升級混在一起。
 - **9、10、11 都已停止安全更新**，不要在這些版本停太久。實測要到 12，`composer audit` 才會歸零。
 
 ### 最大的三個風險
 
 | 風險 | 發生在 | 後果 | 對策 |
 |---|---|---|---|
-| Discord logger 與 Monolog 3 不相容 | 10 | 任何例外被回報時，PHP 直接 Fatal error，無法 try/catch，原本的錯誤也看不到 | 與升到 10 放同一個 PR 改寫，並補一個回報例外的測試 |
+| Discord logger 與 Monolog 3 不相容 | 10 | 任何例外被回報時，PHP 直接 Fatal error，無法 try/catch，原本的錯誤也看不到 | 與升到 10 放同一個 PR 改寫；`DiscordErrorReportTest` 會抓到這個問題【實測】 |
 | `->change()` 不再保留原本的 `nullable` | 11 | **新建的資料庫**（測試、新環境）無法新增租借紀錄；既有正式資料庫不受影響 | 步驟 0 先補 3 個 migration，在 Laravel 8 就能合併 |
 | 寄信底層從 SwiftMailer 換成 Symfony Mailer | 9 | 測試只驗到 array transport，真正的 SMTP 連線沒測過 | 部署 9 之後立刻實寄一封報名信 |
 
@@ -44,7 +44,7 @@
 | *carbon* | 2.73.0 | 2.73.0 | 2.73.0 | 2.73.0 | **3.16.1** | 3.16.1 | 3.16.1 |
 | *flysystem* | 1.1.10 | **3.36.0** | 3.36.0 | 3.36.0 | 3.36.0 | 3.36.0 | 3.36.0 |
 | *郵件* | Swift 6.3.0 | **Symfony 6.4.53** | 6.4.53 | 6.4.53 | 7.4.27 | 7.4.27 | 8.2.2 |
-| `composer audit` 公告數 | 111（精簡後 101） | 40 | 38 | 未量測 | 35 | **0** | **0** |
+| `composer audit` 公告數 | 40 | 40 | 38 | 38 | 35 | **0** | **0** |
 
 斜體是間接相依，不用寫進 `composer.json`。
 
@@ -87,7 +87,7 @@ sitemap 6.x 會經由 `spatie/image` 要求 `ext-exif`，而 `laradock-php-fpm` 
 grep -nE '"version": ".*dev' composer.lock
 ```
 
-### 0.2 移除沒有使用的套件【實測：移除後當時的 108 個測試全過】
+### 0.2 移除沒有使用的套件【實測：移除後 216 個測試全過】
 
 **已決定移除 Sanctum、PWA 套件、Sail（2026-12-25）**，在 PR 1 執行。原本同列的 `spatie/laravel-sitemap` 已在資安修正 PR 移除。
 
@@ -184,7 +184,7 @@ protected function write(LogRecord $record): void
 
 - 平常瀏覽網站不會載入這個類別，所以**一般頁面測試全過也看不出問題**，第一次發生例外才會爆。
 - `DiscordErrorReportTest` 的 `test_unreachable_discord_does_not_throw_or_leak_webhook` 會真的載入這個類別並回報例外，升級時會抓到這個問題。另一個測試用假的 logger，抓不到。
-- 這個檔案後來已改寫（只傳例外類別與位置、加上逾時與失敗處理），修改重點仍只有 `write()` 的參數型別。
+- #117 已改寫這個檔案（只傳例外類別與位置、加上逾時與失敗處理），上述修改仍可直接套用【實測】。
 
 **`app/Models/Course.php`**
 
@@ -202,6 +202,7 @@ protected $casts = [
 | 檔案 | 改法 | 必要性 |
 |---|---|---|
 | `tests/Feature/ImageUploadTest.php` | `$this->app->instance('path.public', ...)` 改為 `$this->app->usePublicPath(...)`；不改會有 4 個測試失敗，且檔案會寫進真的 `public/` | 必要 |
+| 所有使用 `@dataProvider` 的測試檔 | 改為 `#[DataProvider('x')]`。PHPUnit 10 就支援【實測】，提早改可免去 11、12 的棄用提示 | 建議，最晚到步驟 6 |
 | `phpunit.xml` | 執行 `vendor/bin/phpunit --migrate-configuration` | 建議 |
 | `.gitignore` | 加入 `.phpunit.cache` | 建議 |
 | `app/Providers/AuthServiceProvider.php` | 可刪除 `registerPolicies()` | 選擇性 |
@@ -250,7 +251,7 @@ return [
 - `protected $listeners` 與 `$paginationTheme` 在 3 仍可用。
 - `basic/main.blade.php` 的 `@livewireStyles`、`@livewireScripts` 保留。專案沒有自行載入 Alpine，不會衝突。
 - `public/js/pageScroll.js` 不用改，事件仍會傳到 `document`【實測】。
-- 測試只要改 `LivewireListingTest` 的 `assertBrowserEvent()` 與 `assertReloadsJudgements()`，換成 `assertDispatched`、`assertDispatchedTo`。
+- 測試要改 `LivewireListingTest` 的 `assertBrowserEvent()` 與 `assertReloadsJudgements()`，換成 `assertDispatched`、`assertDispatchedTo`；另外 `HtmlSanitizingTest`、`StateChangingRoutesTest` 各有 1 處 `->lastRenderedDom` 要改成 `->html()`，不改會有 2 個錯誤【實測】。
 
 ### 部署腳本
 
@@ -264,7 +265,7 @@ return [
 - [ ] 評論與回覆：新增、編輯、刪除、展開
 - [ ] 裝備：切換分類、加入清單、移除、確認租借
 
-前兩項的換頁、篩選、搜尋，以及評分計算，已在 Laravel 13 + Livewire 3.8 的瀏覽器中確認【實測】。租借流程以暫時的元件測試確認過。需要登入的項目尚未用瀏覽器檢查。
+前兩項的換頁、篩選、搜尋，以及評分計算，已在 Laravel 13 + Livewire 3.8 的瀏覽器中確認【實測】。這些是在 #117 之前的版本檢查的。租借流程現在由 `PersonalRentalTest` 涵蓋，在 Livewire 3 通過。需要登入的項目尚未用瀏覽器檢查。
 
 **回復**：還原此 PR 並清除 view 快取。
 
@@ -317,8 +318,8 @@ return [
 | 項目 | 檔案 | 改法 |
 |---|---|---|
 | CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`；舊名仍可用但已棄用 |
-| 測試資料來源 | 所有使用 `@dataProvider` 的測試檔 | `/** @dataProvider x */` 改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會失敗【實測】 |
-| Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，但會讓所有人重新登入 |
+| 測試資料來源 | 所有使用 `@dataProvider` 的測試檔 | `/** @dataProvider x */` 若步驟 2 還沒改，這裡必須改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會失敗【實測】 |
+| Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，216 個測試也全過【實測】，但會讓所有人重新登入 |
 | 快取 | `config/cache.php` | 專案沒有自行使用 `Cache`，不受 `serializable_classes` 影響 |
 | Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 已明確設定，名稱不變 |
 
@@ -332,30 +333,33 @@ return [
 
 | PR | 內容 | 可單獨合併 | 正式站部署 |
 |---|---|---|---|
-| 1 | 步驟 0 | 是 | **第 1 次** |
-| 2 | Laravel 9 | 是 | **第 2 次**，觀察寄信幾天 |
+| 前置 | #117（已合併） | – | **先單獨部署**，見下方 |
+| 1 | 步驟 0 | 是 | 等 PR 2 |
+| 2 | Laravel 9 | 是 | **第 1 次**，觀察寄信幾天 |
 | 3 | Laravel 10 | 是 | 等 PR 4 |
-| 4 | Livewire 3 | 需要 PR 3 | **第 3 次**，驗證互動功能 |
-| 5 | Laravel 11 | 需要 PR 4 | 不單獨部署 |
-| 6 | Laravel 12 | 是 | 不單獨部署，除非 13 遇到阻礙 |
-| 7 | Laravel 13 | 是 | **第 4 次** |
+| 4 | Livewire 3 | 需要 PR 3 | **第 2 次**，驗證互動功能 |
+| 5 | Laravel 11 | 需要 PR 4 | 等 PR 7 |
+| 6 | Laravel 12 | 是 | 等 PR 7，除非 13 遇到阻礙 |
+| 7 | Laravel 13 | 是 | **第 3 次** |
 
 - 這樣切是把三種風險分開：寄信、前端互動、框架版本。出問題時容易判斷原因。
-- 若人力有限，可以把 PR 2–7 合成一次部署，但出錯時較難定位，不建議。
+- 步驟 0 對使用者沒有可見變化，#117 又已先移除 sitemap 並更新套件，不值得單獨部署一次，所以併入第 1 次。
+- 不建議再合併成更少次，出錯時會較難定位。
+- **#117 要先部署**：它會加密既有的身分證字號、改變登入比對方式。先確認 Portal 登入、租借歸還、個人資料頁正常，再開始升級，才分得出問題來自哪一邊。
 - 若時程只夠到 12，2027-02-24 前仍要再升 13。
-- 開工前提：授權修正、個資與登入、GET 路由與租借、套件更新與 HTML 過濾都已合併。這些分支也會動到 `composer.json`、`DiscordLogger.php`、Livewire 元件與路由。
+- 開工前提：#117 已合併（2026-12-25），程式面可以開工；正式站部署前，#117 要先上線並確認穩定。
 
 ## 部署注意事項
 
 每次部署依序執行：
 
-1. 備份資料庫、`.env` 與 `public/uploads`，記下目前的 commit。
+1. 備份資料庫、`.env` 與 `public/uploads`，記下目前的 commit。**`APP_KEY` 不能更換或遺失**：#117 之後身分證字號以它加密，換掉就解不開。Laravel 8 加密的值在 13 可以解開【實測】。
 2. 開啟維護模式：`php artisan down`。
 3. **清空佇列**。報名信以序列化物件存在 `jobs` 資料表，跨大版本不保證能還原：
    `php artisan queue:work --stop-when-empty --force`（維護模式下要加 `--force` 才會處理），再確認 `jobs` 是空的。暫停 cron，避免新的 worker 啟動。
 4. 更新程式碼，執行 `composer install --no-dev --optimize-autoloader`。**只用 `install`**，不要在正式站執行 `update`。
 5. **清除快取**：`php artisan optimize:clear`。實測升 Livewire 3 後沒清 view 快取，幾乎所有頁面都是 500。
-6. `php artisan migrate --force`。這次升級本身沒有新的 migration。
+6. `php artisan migrate --force`。這次升級本身沒有新的 migration；#117 的 2 個應在前置部署時就已執行。
 7. `php artisan config:cache`、`route:cache`、`view:cache`。
 8. 重新啟動 PHP-FPM 讓 OPcache 失效，恢復 cron，`php artisan up`。
 9. 執行該步驟的驗證清單，觀察 `storage/logs`。
@@ -381,12 +385,13 @@ return [
 3. 切回部署前的 commit，刪除 `bootstrap/cache/*.php`，執行 `composer install --no-dev --optimize-autoloader`。
 4. `php artisan optimize:clear`，重新建立快取，重啟 PHP-FPM，`php artisan up`。
 
+- **最多退回含 #117 的版本。** 更早的程式不會解密，會把身分證字號的密文當成原值。
 - **不要用 `migrate:rollback` 回復。** 既有 migration 本來就無法完整 rollback（見下方第 6 項）。
 - 除非資料損毀，不需要還原資料庫備份；還原會遺失部署後的報名與租借。
 
 ## 測試安全網
 
-這次新增 4 個檔案，共 50 個測試，在 Laravel 8 全部通過，也在試跑的每一版通過：
+共 216 個測試，在 Laravel 8 與試跑的每一版都通過。為升級新增的是這 4 個檔案、50 個測試：
 
 | 檔案 | 涵蓋 |
 |---|---|
@@ -395,7 +400,7 @@ return [
 | `tests/Feature/CourseMailTest.php` | 社課報名、信件內容、佇列、`CourseReminder::sendEmail()`、排程 |
 | `tests/Feature/LivewireListingTest.php` | 分頁、搜尋、篩選、評分表單 |
 
-刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾與圖片上傳，由同一個資安修正 PR 的其他測試涵蓋。仍沒有涵蓋：樣板上的 `wire:model` 修飾詞與 JavaScript。
+刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾與圖片上傳，由 #117 的其他測試涵蓋。仍沒有涵蓋：樣板上的 `wire:model` 修飾詞與 JavaScript。
 
 ## 盤點時發現的既有問題
 
@@ -416,7 +421,7 @@ return [
 
 ## 需要決定的事項
 
-1. 是否接受 4 次部署，或合併成更少次？**建議 4 次**。
+1. 是否接受 3 次部署（另加 #117 的前置部署）？**建議接受**。
 2. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
 
 ## 參考資料
