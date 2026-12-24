@@ -333,7 +333,7 @@ return [
 
 ## 步驟 6：Laravel 13
 
-**進度：已在本機分支 `chore/laravel-13` 完成（2026-12-25）**，資料表結構不變，`composer audit` 為 0。程式只改了 CSRF 的父類別。
+**進度：已在本機分支 `chore/laravel-13` 完成（2026-12-25）**，資料表結構不變，`composer audit` 為 0。226 個測試通過。程式只改了 CSRF 的父類別，session 格式另成一個 commit。
 
 ### composer
 
@@ -346,7 +346,7 @@ return [
 |---|---|---|
 | CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別已改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`。新行為：瀏覽器標示為同源（`Sec-Fetch-Site: same-origin`）的請求可以不帶 token，其他一律照舊檢查。跨站、同站不同子網域、沒有標頭的請求，沒有 token 都回 419【實測】 |
 | 測試資料來源 | 所有使用 `@dataProvider` 的測試檔 | `/** @dataProvider x */` 若步驟 2 還沒改，這裡必須改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會失敗【實測】 |
-| Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，216 個測試也全過【實測】，但會讓所有人重新登入 |
+| Session 序列化 | `config/session.php` | 已改為 `json`，**所有人要重新登入一次**。Laravel 12 留下的 session 只會變成未登入，不會 500；登入、CSRF、提示訊息、表單錯誤與原輸入值都正常【實測】。不想讓大家重新登入時，還原這個 commit 即可，舊 session 會繼續有效【實測】 |
 | 快取 | `config/cache.php` | 沒有設定 `serializable_classes`，維持原本行為；專案也沒有自行使用 `Cache` |
 | Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 專案的設定檔已明確設定，不會套用 13 的新預設值。在 12 與 13 印出的名稱相同【實測】 |
 
@@ -395,6 +395,7 @@ return [
 
 - **前提**：第 2 次部署後互動功能正常；PR 5、6、7 都已合併；PHP 在 8.4.1 以上（見下方 laradock）。
 - **部署前**：依步驟 1 的「SMTP 加密設定」再核對一次，11 以後會依連接埠判斷加密方式。
+- **部署時**：所有人會被登出一次，建議先公告。
 - **部署後**：執行步驟 6 的驗證清單，並再寄一次報名信。
 
 ## 部署注意事項
@@ -439,6 +440,7 @@ return [
 
 - **最多退回含 #117 的版本。** 更早的程式不會解密，會把身分證字號的密文當成原值。
 - **不要用 `migrate:rollback` 回復。** 既有 migration 本來就無法完整 rollback（見下方第 6 項）。
+- 從第 3 次部署退回時，所有人會再登出一次，不會出錯【實測】。
 - 除非資料損毀，不需要還原資料庫備份；還原會遺失部署後的報名與租借。
 
 ## 測試安全網
@@ -471,10 +473,7 @@ Laravel 8 時共 216 個測試，試跑的每一版都通過；之後各步驟�
 
 - 2026-12-25：移除 Sanctum、PWA 套件、Sail（sitemap 已移除）。已確認沒有外部程式使用 `/api/user`。
 - 2026-12-25：正式站分 3 次部署（步驟 0 + Laravel 9、Laravel 10 + Livewire 3、Laravel 11–13），#117 先單獨部署。
-
-## 需要決定的事項
-
-1. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
+- 2026-12-25：升 13 時 session 改用 `json`，獨立成一個 commit，方便拿掉。
 
 ## 參考資料
 
