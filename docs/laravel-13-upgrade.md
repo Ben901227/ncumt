@@ -156,7 +156,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 
 正式站的設定已確認屬於可沿用的組合（587 + `tls` 或 465 + `ssl`），但仍要實寄確認。
 
-Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10（含 Livewire 3）與 11 也以相同方式測過。
+Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10（含 Livewire 3）、11、12 也以相同方式測過。
 
 **驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
 **回復**：見文末「回復方式」。佇列裡的信要先處理完。
@@ -319,8 +319,10 @@ return [
 
 ## 步驟 5：Laravel 12
 
+**進度：已在本機分支 `chore/laravel-12` 完成（2026-12-25）**，219 個測試通過，資料表結構不變。`block-insecure` 已移除，`composer audit` 為 0，只改了套件。
+
 - `laravel/framework: ^12.0`，其他限制不變。
-- **移除 `config.audit.block-insecure`**，恢復封鎖。
+- **移除 `config.audit.block-insecure`**，恢復封鎖。恢復後仍可正常 `composer update`【實測】。
 - 不需要修改程式碼【實測】。
 - `mimes` 規則已明確列出圖片格式，不受 `image` 規則排除 SVG 影響。
 - `config/filesystems.php` 已定義 `local` 磁碟，路徑不會改成 `storage/app/private`。
