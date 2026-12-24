@@ -48,7 +48,7 @@
 
 斜體是間接相依，不用寫進 `composer.json`。
 
-若決定**保留** Sanctum、sitemap、PWA、Sail，下列組合【實測】可解析，但沒有安裝或跑測試：
+已決定移除 Sanctum、sitemap、PWA、Sail（2026-12-25）。下表只在確認後發現必須保留某個套件時參考，這些組合【實測】可解析，但沒有安裝或跑測試：
 
 | 套件 | 9 | 10 | 11 | 12 | 13 |
 |---|---|---|---|---|---|
@@ -89,6 +89,8 @@ grep -nE '"version": ".*dev' composer.lock
 
 ### 0.2 移除沒有使用的套件【實測：移除後 108 個測試全過】
 
+**已決定四個全部移除（2026-12-25）。** 等其他修正合併後，在 PR 1 執行。
+
 | 套件 | 依據 | 一併處理 |
 |---|---|---|
 | `laravel/sanctum` | 沒有任何地方呼叫 `createToken()`，`EnsureFrontendRequestsAreStateful` 被註解，唯一用到的是骨架預設的 `GET /api/user` | `app/Models/User.php` 的 `HasApiTokens`、`routes/api.php` 的路由、`config/sanctum.php` |
@@ -96,7 +98,7 @@ grep -nE '"version": ".*dev' composer.lock
 | `spatie/laravel-sitemap` | 程式中沒有引用，`public/sitemap.xml` 是靜態檔 | `config/sitemap.php` |
 | `laravel/sail` | 開發環境用 laradock | 無 |
 
-- **Sanctum 可以移除。** 移除前先在正式站確認 `personal_access_tokens` 是空的，並確認沒有外部程式使用 `/api/user`。資料表與 migration 先留著，日後再另外清除。
+- **Sanctum 移除前的檢查**：先在正式站確認 `personal_access_tokens` 是空的，並確認沒有外部程式使用 `/api/user`。資料表與 migration 先留著，日後再另外清除。
 - 移除 PWA 套件不影響「安裝到桌面」與離線頁。
 
 ### 0.3 補齊 3 個 migration 的欄位屬性【實測】
@@ -410,12 +412,15 @@ return [
 7. **評分結果可能與輸入不符**（檢視程式碼）：計算後再改欄位直接儲存，存的是舊分數。
 8. `MailController` 沒有路由，使用的 `mail.test` 樣板也不存在，可刪除。
 
+## 已決定
+
+- 2026-12-25：移除 Sanctum、PWA 套件、sitemap、Sail。執行前仍要確認沒有外部程式使用 `/api/user`。
+
 ## 需要決定的事項
 
-1. 是否移除 Sanctum、PWA 套件、sitemap、Sail？**建議移除**，前提是確認沒有外部程式使用 `/api/user`。
-2. 是否接受 4 次部署，或合併成更少次？**建議 4 次**。
-3. 正式站的 PHP 版本與 SMTP 設定（連接埠、加密方式）是什麼？需要有權限的人確認。
-4. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
+1. 是否接受 4 次部署，或合併成更少次？**建議 4 次**。
+2. 正式站的 PHP 版本與 SMTP 設定（連接埠、加密方式）是什麼？需要有權限的人確認。
+3. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
 
 ## 參考資料
 
