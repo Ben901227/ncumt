@@ -90,7 +90,7 @@
                                         @enderror
                                     </div>
                                     <textarea class="form-control" id="CKeditor"
-                                              name="CKeditor">{!! old('CKeditor') !!}</textarea>
+                                              name="CKeditor">{{ old('CKeditor') }}</textarea>
                                 </div>
                                 <div class="row">
                                     <div class="text-center">

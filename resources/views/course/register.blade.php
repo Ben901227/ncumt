@@ -61,7 +61,7 @@
                             <h3>地點： {{ $course->location }}</h3>
                             @if( $course->description )
                                 <h3>簡介：</h3>
-                                <div class="course-desc">{!! $course->description !!}</div>
+                                <div class="course-desc">{!! \App\Utils\HtmlSanitizer::clean($course->description) !!}</div>
                             @endif
                             @if( !$course->users->contains(Auth::user()) )
                                 <div class="row justify-content-center py-4">

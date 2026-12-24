@@ -30,7 +30,7 @@
                         <p>{{ $record->description }}</p>
                         <img src="{{ asset($record->image) }}" loading="lazy" alt="" class="img-fluid">
                         <div class="content">
-                            <p>{!! $record->content !!}</p>
+                            <p>{!! \App\Utils\HtmlSanitizer::clean($record->content) !!}</p>
                         </div>
                     </div><!-- End Single Post Content -->
                 </div>
