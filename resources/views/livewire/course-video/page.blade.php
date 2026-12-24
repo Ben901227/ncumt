@@ -36,7 +36,7 @@
                             <div class="record-meta">
                                 <span>{{\Carbon\Carbon::parse($course->date)->format('Y.m.d')}}</span>
                             </div>
-                            <p class="record-description">{!! $course->description !!}</p>
+                            <p class="record-description">{!! \App\Utils\HtmlSanitizer::clean($course->description) !!}</p>
                         </div>
                     </div>
                 </div>

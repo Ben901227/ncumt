@@ -151,7 +151,7 @@ class Form extends Component
         $score = $levelScore + $dayScore + $energyScore;
         $this->totalScore = $this->calculateTripTag($score, $this->trip_tag);
         $this->resultLevel = $this->calculateRank($this->totalScore);
-        $this->resultMessage = "路線名稱：{$this->name}<br>路況分數：{$levelScore}<br>天數分數：{$dayScore}<br>體力分數：{$energyScore}<br>總分：{$this->totalScore}<br>難度等級：{$this->resultLevel}";
+        $this->resultMessage = "路線名稱：{$this->name}\n路況分數：{$levelScore}\n天數分數：{$dayScore}\n體力分數：{$energyScore}\n總分：{$this->totalScore}\n難度等級：{$this->resultLevel}";
     }
 
     /**

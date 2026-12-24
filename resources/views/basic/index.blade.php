@@ -119,7 +119,7 @@
                                                         aria-label="Close"></button>
                                             </div>
                                             <div class="modal-body">
-                                                {!!  $post->content !!}
+                                                {!! \App\Utils\HtmlSanitizer::clean($post->content) !!}
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">

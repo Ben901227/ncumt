@@ -7,6 +7,7 @@
     "require": {
         "php": "^8.2",
         "doctrine/dbal": "^3.6",
+        "ezyang/htmlpurifier": "^4.19",
         "fruitcake/laravel-cors": "^2.0",
         "guzzlehttp/guzzle": "^7.0.1",
         "ladumor/laravel-pwa": "^0.0.4",
@@ -16,8 +17,7 @@
         "laravel/tinker": "^2.5",
         "livewire/livewire": "^2.12",
         "ncucc/portal-oauth2-provider": "*",
-        "spatie/laravel-image-optimizer": "^1.7",
-        "spatie/laravel-sitemap": "^6.3"
+        "spatie/laravel-image-optimizer": "^1.7"
     },
     "require-dev": {
         "facade/ignition": "^2.5",
