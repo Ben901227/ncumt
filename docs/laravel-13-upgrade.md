@@ -15,14 +15,14 @@
 |---|---|---|---|
 | Discord logger 與 Monolog 3 不相容 | 10 | 任何例外被回報時，PHP 直接 Fatal error，無法 try/catch，原本的錯誤也看不到 | 與升到 10 放同一個 PR 改寫；`DiscordErrorReportTest` 會抓到這個問題【實測】 |
 | `->change()` 不再保留原本的 `nullable` | 11 | **新建的資料庫**（測試、新環境）無法新增租借紀錄；既有正式資料庫不受影響 | 步驟 0 先補 3 個 migration，在 Laravel 8 就能合併 |
-| 寄信底層從 SwiftMailer 換成 Symfony Mailer | 9 | 測試只驗到 array transport，真正的 SMTP 連線沒測過 | 部署 9 之後立刻實寄一封報名信 |
+| 寄信底層從 SwiftMailer 換成 Symfony Mailer | 9 | 已用本機 SMTP 伺服器實測，但正式站的郵件服務沒測過 | 部署 9 之後立刻實寄一封報名信 |
 
 ## 怎麼看這份文件的證據
 
 - **【實測】**：在拋棄式目錄用 PHP 8.4.26、Composer 2.10.3、MySQL 8.0 跑過。
 - **【文件】**：依官方升級指南或套件原始碼推論，沒有實際執行。
 
-沒有測到的範圍：正式站環境、真實 SMTP、Portal 登入、Discord webhook 實際送達、真實佇列 worker、正式資料量。
+沒有測到的範圍：正式站環境與郵件服務、Portal 登入、Discord webhook 實際送達、正式資料量。
 
 ## 各步驟版本（【實測】可安裝且測試全過）
 
@@ -128,6 +128,8 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 
 ## 步驟 1：Laravel 9
 
+**進度：已在分支 `chore/laravel-9` 完成（2026-12-25）**，216 個測試通過，資料表結構不變。
+
 ### composer
 
 - `laravel/framework: ^9.52`
@@ -139,7 +141,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 | 項目 | 檔案 | 改法 | 證據 |
 |---|---|---|---|
 | CORS | `app/Http/Kernel.php` | `\Fruitcake\Cors\HandleCors` 改為 `\Illuminate\Http\Middleware\HandleCors`。`config/cors.php` 不用改 | 實測 |
-| Symfony Mailer | `config/mail.php` | 刪除 smtp 的 `auth_mode`（不再使用）。三個 Mailable 都沒有 `withSwiftMessage`，不用改 | 測試通過；SMTP 為文件 |
+| Symfony Mailer | `config/mail.php` | 刪除 smtp 的 `auth_mode`（不再使用）。三個 Mailable 都沒有 `withSwiftMessage`，不用改 | 實測 |
 | Flysystem 3 | `config/filesystems.php`、`.env` | 專案沒有使用 `Storage`，上傳走 `public_path()` 與 `File`，沒有必改項目。可把 `FILESYSTEM_DRIVER` 改名 `FILESYSTEM_DISK`，設定檔與 `.env` 要一起改 | 搜尋程式碼 |
 | TrustProxies | `app/Http/Middleware/TrustProxies.php` | 已是新寫法，不用改 | 檢視程式碼 |
 
@@ -153,6 +155,8 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 - 11 以後：看 `scheme`；沒設定時依連接埠判斷，465 用 SMTPS，其他用 SMTP + STARTTLS。
 
 正式站的設定已確認屬於可沿用的組合（587 + `tls` 或 465 + `ssl`），但仍要實寄確認。
+
+Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。10 以後還沒這樣測過。
 
 **驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
 **回復**：見文末「回復方式」。佇列裡的信要先處理完。
