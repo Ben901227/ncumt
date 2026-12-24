@@ -156,7 +156,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 
 正式站的設定已確認屬於可沿用的組合（587 + `tls` 或 465 + `ssl`），但仍要實寄確認。
 
-Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10 也以相同方式測過。
+Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10（含 Livewire 3）也以相同方式測過。
 
 **驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
 **回復**：見文末「回復方式」。佇列裡的信要先處理完。
@@ -223,6 +223,8 @@ protected $casts = [
 
 ## 步驟 3：Livewire 3（仍在 Laravel 10）
 
+**進度：已在本機分支 `chore/livewire-3` 完成（2026-12-25）**，219 個測試通過，資料表結構不變，並用 nginx + php-fpm 在瀏覽器操作過評分、評論、紀錄換頁與租借。
+
 Livewire 2 最高支援 Laravel 10，Livewire 3 最低要求 10，因此只能在這裡切換。建議獨立成一個 PR，但與步驟 2 一起部署。
 
 ### composer 與設定
@@ -250,12 +252,22 @@ return [
 | `Equipment/PersonalRental` | 同上 | 不用改 |
 | `JudgementComponent/Page` | `deleteJudgement()` 的 `$this->page` → `$this->getPage()` | `wire:model.lazy="searchTerm"` → `wire:model.change`；`wire:model="selectedLevel"` → `wire:model.live` |
 | `JudgementComponent/Form` | `emitTo('judgement-component.page', 'reloadJudgements')` → `dispatch('reloadJudgements')->to('judgement-component.page')` | 不用改。`wire:model` 變成按「開始評分」才一次送出，請求變少，結果相同 |
-| `RecordComment/RecordComments` | 刪除 `mount()` 裡未宣告的 `$this->newRecordCommentId = null` | 2 處 `wire:model.defer` → `wire:model` |
+| `RecordComment/RecordComments` | 刪除 `mount()` 裡未宣告的 `$this->newRecordCommentId = null` | 2 處 `wire:model.defer` → `wire:model`；回覆元件的 `wire:key` 加上評論編號（見下方） |
 | `RecordComment/RecordCommentReplies` | 不用改 | 3 處 `wire:model.defer` → `wire:model` |
 | `User/UserList` | 不用改；`userList.blade.php` 已把它註解掉，可考慮刪除 | 不用改 |
 
-- **最容易漏的是 `selectedLevel`。** 沒加 `.live` 時，選難度不會有反應，也不會報錯；而元件測試直接設定屬性，**測不出這個問題**。
-- 官方把 `.lazy` 對應到 `.blur`。這裡建議 `.change`，因為它保留按 Enter 就搜尋的行為【文件】。
+`wire:model` 的逐項決定（Livewire 3 的預設從「立即送出」變成「等下一個動作才送出」）：
+
+| 位置 | 原本 | 現在 | 理由 |
+|---|---|---|---|
+| 評分列表 `selectedLevel` | `wire:model` | `wire:model.live` | 選了難度就要立即篩選，沒有送出按鈕 |
+| 評分列表 `searchTerm` | `.lazy` | `.change` | 兩者在 Livewire 3 是同一個行為：打字時不送，離開欄位或按 Enter 才搜尋。不用 `.blur`，它不會在按 Enter 時觸發 |
+| 評分表單 10 個欄位 | `wire:model` | 不變（延後） | 按「開始評分」或「儲存」時一次送出，中間不需要伺服器回應 |
+| 評論、回覆的新增與編輯，共 5 處 | `.defer` | `wire:model`（延後） | 行為相同，只是 3 把它變成預設 |
+
+- **最容易漏的是 `selectedLevel`。** 沒加 `.live` 時，選難度不會有反應，也不會報錯；元件測試直接設定屬性，測不出來。因此在 `LivewireListingTest` 加了檢查樣板的測試。
+- **回覆元件的 key 不能重複。** 原本是 `wire:key="{{ now() }}"`，同一頁的回覆元件都共用一個 key。Livewire 2 沒有問題，Livewire 3 在新增或編輯評論後，回覆欄會只剩一個【實測】。`RecordCommentListTest` 會檢查這件事。
+- `LivewireAuthorizationTest` 在 Livewire 3 仍有效：拿掉元件的權限檢查後，13 個拒絕存取的測試全部失敗【實測】。
 - `protected $listeners` 與 `$paginationTheme` 在 3 仍可用。
 - `basic/main.blade.php` 的 `@livewireStyles`、`@livewireScripts` 保留。專案沒有自行載入 Alpine，不會衝突。
 - `public/js/pageScroll.js` 不用改，事件仍會傳到 `document`【實測】。
@@ -263,7 +275,7 @@ return [
 
 ### 部署腳本
 
-`shell/build.sh` 移除 `php artisan livewire:discover`，Livewire 3 沒有這個指令。它在 `&&` 串接中失敗，後面的 `view:cache` 與 `route:cache` 都不會執行。
+`shell/build.sh` 已移除 `php artisan livewire:discover`，Livewire 3 沒有這個指令。留著會在 `&&` 串接中失敗，後面的 `view:cache` 與 `route:cache` 都不會執行。
 
 **驗證**：全部測試，加上瀏覽器手動檢查：
 
@@ -273,7 +285,7 @@ return [
 - [ ] 評論與回覆：新增、編輯、刪除、展開
 - [ ] 裝備：切換分類、加入清單、移除、確認租借
 
-前兩項的換頁、篩選、搜尋，以及評分計算，已在 Laravel 13 + Livewire 3.8 的瀏覽器中確認【實測】。這些是在 #117 之前的版本檢查的。租借流程現在由 `PersonalRentalTest` 涵蓋，在 Livewire 3 通過。需要登入的項目尚未用瀏覽器檢查。
+以上項目已在本機的 Laravel 10 + Livewire 3.8 用瀏覽器操作過，例外是社課影片換頁、編輯既有評分、回覆的編輯與刪除，這些只有自動測試【實測】。
 
 **回復**：還原此 PR 並清除 view 快取。
 
@@ -384,7 +396,7 @@ return [
 - 正式站的 PHP 版本已確認符合需求（2026-12-25）。13 需要 8.3 以上；測試用的組合是 8.4，也建議維持 8.4，因為目前的 `composer.lock` 與 13 的部分開發相依（`spatie/laravel-ignition` 2.13）要求 8.4。
 - 9 與 10 官方沒有宣告支援 PHP 8.4，會出現棄用訊息但測試全過【實測】。這是不在這兩版久留的另一個理由。
 - 若啟用 `php-worker` 容器，PHP 版本要與 `php-fpm` 一致，並安裝相同擴充。
-- 現有 nginx 設定會把 `/livewire/livewire.min.js` 轉給 `index.php`，不用改。正式站若有靜態 `.js` 的規則要另外確認。
+- 現有 nginx 設定會把 `/livewire/livewire.min.js` 轉給 `index.php`，不用改【實測】。`APP_DEBUG=false` 時只有 min 版，`livewire.js` 不存在。正式站若有靜態 `.js` 的規則要另外確認。
 
 ## 回復方式
 
@@ -410,7 +422,7 @@ return [
 | `tests/Feature/CourseMailTest.php` | 社課報名、信件內容、佇列、`CourseReminder::sendEmail()`、排程 |
 | `tests/Feature/LivewireListingTest.php` | 分頁、搜尋、篩選、評分表單 |
 
-刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾與圖片上傳，由 #117 的其他測試涵蓋。仍沒有涵蓋：樣板上的 `wire:model` 修飾詞與 JavaScript。
+刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾與圖片上傳，由 #117 的其他測試涵蓋。仍沒有涵蓋：瀏覽器端的 JavaScript。
 
 ## 盤點時發現的既有問題
 

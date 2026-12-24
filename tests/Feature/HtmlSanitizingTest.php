@@ -78,7 +78,7 @@ class HtmlSanitizingTest extends TestCase
     {
         $this->createCourse($html, 'https://www.youtube.com/watch?v=abc');
 
-        return Livewire::test(Page::class)->lastRenderedDom;
+        return Livewire::test(Page::class)->html();
     }
 
     public static function pages(): array

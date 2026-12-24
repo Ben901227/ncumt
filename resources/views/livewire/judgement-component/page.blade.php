@@ -3,7 +3,7 @@
     <div class="filter-container mb-3 flex-row d-flex flex-wrap align-items-center">
         <!-- 路線名稱搜尋 -->
         <div class="position-relative">
-            <input type="text" class="form-control" wire:model.lazy="searchTerm" placeholder="搜尋路線名稱..."
+            <input type="text" class="form-control" wire:model.change="searchTerm" placeholder="搜尋路線名稱..."
                    style="padding-right: 2.5rem;">
             @if($searchTerm)
                 <i class="bi bi-x position-absolute"
@@ -18,7 +18,7 @@
 
         <!-- 隊伍難度篩選 -->
         <div class="flex-grow-1 d-flex justify-content-end">
-            <select wire:model="selectedLevel" class="form-control-sm" style="height: 35px;">
+            <select wire:model.live="selectedLevel" class="form-control-sm" style="height: 35px;">
                 <option value="">選擇難度等級</option>
                 @foreach($result_levelArray as $level)
                     <option value="{{ $level }}">{{ $level }} </option>

@@ -75,7 +75,7 @@ class Page extends Component
 
         Judgement::findOrFail($id)->delete();
         session()->flash('status', '評分紀錄刪除成功！');
-        $currentPage = $this->page;
+        $currentPage = $this->getPage();
         $totalPages = ceil(Judgement::count() / $this->amountOfPage);
 
         if ($currentPage > $totalPages) {

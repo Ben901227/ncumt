@@ -28,6 +28,6 @@ class Page extends Component
      */
     public function updatedPage()
     {
-        $this->dispatchBrowserEvent('scroll-to-top');
+        $this->dispatch('scroll-to-top');
     }
 }

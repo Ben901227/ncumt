@@ -152,6 +152,6 @@ class PersonalRental extends Component
      */
     public function updatedPage(): void
     {
-        $this->dispatchBrowserEvent('scroll-to-top');
+        $this->dispatch('scroll-to-top');
     }
 }

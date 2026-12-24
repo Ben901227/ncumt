@@ -18,7 +18,6 @@ use Tests\TestCase;
 
 /**
  * 升級安全網：列表元件的分頁、搜尋與篩選。
- * 事件斷言集中在 assertBrowserEvent()、assertReloadsJudgements()，升 Livewire 3 時只要改這兩處。
  */
 class LivewireListingTest extends TestCase
 {
@@ -26,12 +25,12 @@ class LivewireListingTest extends TestCase
 
     private function assertBrowserEvent($component, string $event): void
     {
-        $component->assertDispatchedBrowserEvent($event);
+        $component->assertDispatched($event);
     }
 
     private function assertReloadsJudgements($component): void
     {
-        $component->assertEmittedTo('judgement-component.page', 'reloadJudgements');
+        $component->assertDispatchedTo('judgement-component.page', 'reloadJudgements');
     }
 
     private function createJudgement(string $name, string $resultLevel = 'D', string $updatedAt = '2026-01-01'): Judgement
@@ -211,5 +210,15 @@ class LivewireListingTest extends TestCase
             ->assertRedirect(route('judgement.index'));
 
         $this->assertSame(['玉山西峰'], Judgement::pluck('name')->all());
+    }
+
+    /**
+     * Livewire 3 的 wire:model 預設不會立即送出。元件測試直接設定屬性，漏掉修飾詞也會通過，所以檢查樣板。
+     */
+    public function test_level_filter_and_search_update_without_a_submit_button(): void
+    {
+        Livewire::test(JudgementPage::class)
+            ->assertSeeHtml('wire:model.live="selectedLevel"')
+            ->assertSeeHtml('wire:model.change="searchTerm"');
     }
 }

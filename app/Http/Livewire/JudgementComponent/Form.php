@@ -128,7 +128,7 @@ class Form extends Component
         }
         $judgement->create_user = Auth::id();
         $judgement->save();
-        $this->emitTo('judgement-component.page', 'reloadJudgements');
+        $this->dispatch('reloadJudgements')->to('judgement-component.page');
         session()->flash('status', '評分結果儲存成功');
         $this->reset();
     }

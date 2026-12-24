@@ -233,7 +233,7 @@ class StateChangingRoutesTest extends TestCase
         $course = $this->createCourse(['videoURL' => 'https://example.com/v']);
         $this->actingAs($this->createUser(Role::WEB_ADMIN));
 
-        $html = Livewire::test(CourseVideoPage::class)->lastRenderedDom;
+        $html = Livewire::test(CourseVideoPage::class)->html();
 
         $this->assertHasForm($html, route('course.destroy', $course->id), 'DELETE');
         $this->assertStringContainsString('if (confirmDeleteCourse())', $html);

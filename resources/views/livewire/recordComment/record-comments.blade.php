@@ -32,7 +32,7 @@
                                             {{ $errors->first('editContent') }}
                                         </div>
                                     @endif
-                                    <textarea wire:model.defer="editContent" class="form-control"
+                                    <textarea wire:model="editContent" class="form-control"
                                               rows="3"></textarea>
                                     <button wire:click="saveEditRecordComment({{ $recordComment->id }})"
                                             class="comment-button mt-2">保存
@@ -46,7 +46,7 @@
                             @if($selectedRecordCommentId == null)
                                 <livewire:record-comment.record-comment-replies :recordCommentId="$recordComment->id"
                                                                  :replyCount="$recordComment->replies->count()"
-                                                                 wire:key="{{ now() }}"/>
+                                                                 wire:key="recordCommentReplies-{{ $recordComment->id }}-{{ now() }}"/>
                             @endif
                         </div>
                     </div>
@@ -73,7 +73,7 @@
                                         <div class="comment-desc alert alert-success mt-3">{{ $successMessage }}</div>
                                     @endif
                                     <textarea class="comment-desc form-control" id="content" placeholder="留下你的評論"
-                                              wire:model.defer="content"
+                                              wire:model="content"
                                               cols="10" rows="3">
                                     </textarea>
                                 </div>

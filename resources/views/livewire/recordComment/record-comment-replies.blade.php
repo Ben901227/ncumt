@@ -20,7 +20,7 @@
                         @endif
                         <div class="col-9 mb-3">
                         <textarea class="comment-desc form-control" id="content" placeholder="留下你的回覆"
-                                  wire:model.defer="content"
+                                  wire:model="content"
                                   cols="10" rows="1">
                         </textarea>
                         </div>
@@ -62,7 +62,7 @@
                             @endif
                             <div class="row">
                                 <div class="col-9">
-                                    <textarea wire:model.defer="editContent" class="form-control"
+                                    <textarea wire:model="editContent" class="form-control"
                                               rows="1"></textarea>
                                 </div>
                                 <div class="col-3">
@@ -99,7 +99,7 @@
                                     @endif
                                     <div class="col-9">
                                         <textarea class="comment-desc form-control" id="content" placeholder="留下你的回覆"
-                                                  wire:model.defer="content"
+                                                  wire:model="content"
                                                   cols="10" rows="1">
                                         </textarea>
                                     </div>
