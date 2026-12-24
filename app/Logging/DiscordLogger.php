@@ -41,14 +41,14 @@ class DiscordHandler extends AbstractProcessingHandler
         $file = $context['file'] ?? 'Unknown file';
         $line = $context['line'] ?? 'Unknown line';
         $code = $context['code'] ?? 'Unknown code';
-        $prev = $context['prev'] ?? 'Unknown previous';
+        $appFrame = $context['app_frame'] ?? 'Unknown';
 
         $message .= sprintf(
-            "\n**File:** %s\n**Line:** %d\n**Code:** %d\n**Previous:** %d\n\n",
+            "\n**File:** %s\n**Line:** %d\n**Code:** %s\n**App:** %s\n\n",
             $file,
             $line,
             $this->convertObjectToString($code),
-            $this->convertObjectToString($prev)
+            $appFrame
         );
 
         // 準備發送的 Discord 消息

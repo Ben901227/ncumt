@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class PortalLoginController extends Controller
 {
@@ -24,17 +25,21 @@ class PortalLoginController extends Controller
 
     public function handleProviderCallback(): \Illuminate\Http\RedirectResponse
     {
-        $user_portal = Socialite::with('portal')->stateless()->user();
-        $studentId = $user_portal->user['studentId'] ?? null;
-        if (is_null($studentId)) {
-            $existUser = User::where('email', $user_portal->user['email'])->first();
-        } else {
-            $existUser = User::where('student_id', $studentId)->first();
+        try {
+            $user_portal = Socialite::with('portal')->user();
+        } catch (InvalidStateException $e) {
+            // state 不符代表這次登入不是由此瀏覽器發起，或 session 已過期
+            return redirect()->route('portal.index')->with('status', '登入逾時或驗證失敗，請重新登入。');
         }
+
+        $portalIdentifier = (string) $user_portal->getId();
+        $studentId = $user_portal->user['studentId'] ?? null;
+        $existUser = $this->findUser($portalIdentifier, $studentId, $user_portal->user['email']);
         $academyRecords = $user_portal->user['academyRecords'] ?? null;
         if (is_null($existUser)) {
             $user = new User();
             $user->student_id = $studentId;
+            $user->portal_identifier = $portalIdentifier;
             $user->name_zh = $user_portal->user['chineseName'] ?? $user_portal->user['email'];
             $user->name_en = $user_portal->user['englishName'] ?? null;
             $user->email = $user_portal->user['email'];
@@ -51,11 +56,15 @@ class PortalLoginController extends Controller
         } else {
             // 之前登入的人若沒有以下資料，要重新寫入
             $existUser->phone = $existUser->phone ?? ($user_portal->user['mobilePhone'] ?? null);
-            $existUser->personal_id = $existUser->personal_id ?? ($user_portal->user['personalId'] ?? null);
+            $existUser->personal_id ??= $user_portal->user['personalId'] ?? null;
             $existUser->gender = $existUser->gender ?? ($user_portal->user['gender'] ?? null);
             $existUser->birthday = $existUser->birthday ?? ($user_portal->user['birthday'] ?? null);
             $existUser->department_level = $existUser->department_level ?? $this->getDepartmentLevel($academyRecords);
             $existUser->login_method = $existUser->login_method ?? LoginMethod::PORTAL;
+            if (is_null($existUser->portal_identifier)
+                && User::where('portal_identifier', $portalIdentifier)->doesntExist()) {
+                $existUser->portal_identifier = $portalIdentifier;
+            }
             $existUser->save();
             Auth::login($existUser);
         }
@@ -78,6 +87,30 @@ class PortalLoginController extends Controller
         Auth::logout();
 
         return redirect()->intended(url()->previous());
+    }
+
+    /**
+     * 找出這個 Portal 帳號對應的使用者
+     *
+     * email 可由使用者自行修改，不能用來辨識身分。只有還沒記錄 Portal 識別碼、也沒有學號的舊帳號，
+     * 才在第一次登入時用 email 對應一次；對應到多筆時無法判斷是誰，視為新使用者。
+     */
+    private function findUser(string $portalIdentifier, ?string $studentId, string $email): ?User
+    {
+        $user = is_null($studentId) ? null : User::where('student_id', $studentId)->first();
+        $user ??= User::where('portal_identifier', $portalIdentifier)->first();
+
+        if ($user || !is_null($studentId)) {
+            return $user;
+        }
+
+        $legacyUsers = User::where('email', $email)
+            ->whereNull('portal_identifier')
+            ->whereNull('student_id')
+            ->limit(2)
+            ->get();
+
+        return $legacyUsers->count() === 1 ? $legacyUsers->first() : null;
     }
 
     private function getDepartmentLevel($academyRecords)
@@ -109,11 +142,6 @@ class PortalLoginController extends Controller
 
     private function logUserLoginInfo(): void
     {
-        $user = Auth::user();
-
-        Log::info('User login', [
-            'name_zh' => $user->name_zh,
-            'student_id' => $user->student_id
-        ]);
+        Log::info('User login', ['user_id' => Auth::id()]);
     }
 }
