@@ -46,7 +46,7 @@ class RentalReturnTest extends TestCase
         $rental = $this->createRental($this->createUser(), $equipment);
 
         $this->actingAs($this->createUser(Role::WEB_ADMIN))
-            ->get(route('rental.returnPersonalRental', $rental->id))
+            ->post(route('rental.returnPersonalRental', $rental->id))
             ->assertForbidden();
 
         $this->assertNull($rental->fresh()->actual_return_date);
@@ -60,14 +60,14 @@ class RentalReturnTest extends TestCase
         $rental = $this->createRental($renter, $equipment);
 
         $this->actingAs($renter)
-            ->get(route('rental.returnPersonalRental', $rental->id))
+            ->post(route('rental.returnPersonalRental', $rental->id))
             ->assertRedirect();
 
         $this->assertNotNull($rental->fresh()->actual_return_date);
         $this->assertEquals(EquipmentStatus::NOT_BORROWED->value, $equipment->fresh()->status);
     }
 
-    /** 重送舊的歸還連結，不能把已被下一位借走的裝備變成可借 */
+    /** 重送舊的歸還請求，不能把已被下一位借走的裝備變成可借 */
     public function test_returning_twice_does_not_release_equipment_rented_by_someone_else(): void
     {
         $previousRenter = $this->createUser();
@@ -76,7 +76,7 @@ class RentalReturnTest extends TestCase
         $this->createRental($this->createUser(), $equipment);
 
         $this->actingAs($previousRenter)
-            ->get(route('rental.returnPersonalRental', $oldRental->id))
+            ->post(route('rental.returnPersonalRental', $oldRental->id))
             ->assertRedirect();
 
         $this->assertSame('2026-01-05', $oldRental->fresh()->actual_return_date);

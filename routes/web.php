@@ -57,7 +57,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
 
     Route::get('/callback', [PortalLoginController::class, 'handleProviderCallback']);
     Route::get('/login', [PortalLoginController::class, 'redirectToProvider'])->name('login');
-    Route::get('/logout', [PortalLoginController::class, 'logout'])->name('logout');
+    Route::post('/logout', [PortalLoginController::class, 'logout'])->name('logout');
 });
 
 Route::middleware(['auth', 'auth.session'])->group(function () {
@@ -74,7 +74,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     //rental
     Route::get('/personalRentalRecord', [RentalController::class, 'personalRentalRecord'])->name('rental.personalRentalRecord');
-    Route::get('/personalRentalRecord/returnPersonalRental/{rental_id}', [RentalController::class, 'returnRental'])->name('rental.returnPersonalRental');
+    Route::post('/personalRentalRecord/returnPersonalRental/{rental_id}', [RentalController::class, 'returnRental'])->name('rental.returnPersonalRental');
 });
 
 Route::middleware(['previousPage'])->group(function () {
@@ -89,7 +89,7 @@ Route::middleware(['checkRole'])->group(function () {
 
     //calendar
     Route::resource('calendar', CalendarController::class);
-    Route::get('calendar/delete/{id}', [CalendarController::class, 'destroy'])->name('calendar.delete');
+    Route::delete('calendar/delete/{id}', [CalendarController::class, 'destroy'])->name('calendar.delete');
 
     // judgement
     Route::get('/judgement/edit/{id}', [JudgementController::class, 'edit'])->name('judgement.edit');
@@ -99,7 +99,7 @@ Route::middleware(['checkRole'])->group(function () {
     Route::post('/course/create', [CourseController::class, 'store'])->name('course.store');
     Route::get('/course/edit/{id}', [CourseController::class, 'edit'])->name('course.edit');
     Route::put('/course/edit/{id}', [CourseController::class, 'update'])->name('course.update');
-    Route::get('/course/delete/{id}', [CourseController::class, 'destroy'])->name('course.destroy');
+    Route::delete('/course/delete/{id}', [CourseController::class, 'destroy'])->name('course.destroy');
     Route::get('/course/record/{id}', [CourseController::class, 'showAllRecords'])->name('course.showAllRecords');
 
 
@@ -110,7 +110,7 @@ Route::middleware(['checkRole'])->group(function () {
     Route::put('/record/edit/{id}', [RecordController::class, 'update'])->name('record.update');
     Route::post('/record/upload', [RecordController::class, 'uploadImage'])->name('record.uploadImage');
     Route::post('/record/imgur', [RecordController::class, 'callImgurApi'])->name('record.callImgurApi');
-    Route::get('/record/delete/{id}', [RecordController::class, 'delete'])->name('record.delete');
+    Route::delete('/record/delete/{id}', [RecordController::class, 'delete'])->name('record.delete');
 
 
     //faq

@@ -83,10 +83,15 @@ class PortalLoginController extends Controller
 
     public function logout(): \Illuminate\Http\RedirectResponse
     {
+        // session 失效後就取不到上一頁，要先記下來
+        $previousUrl = url()->previous();
+
         // 將目前使用者登出
         Auth::logout();
+        session()->invalidate();
+        session()->regenerateToken();
 
-        return redirect()->intended(url()->previous());
+        return redirect()->to($previousUrl);
     }
 
     /**

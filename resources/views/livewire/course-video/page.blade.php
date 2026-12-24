@@ -24,8 +24,12 @@
                                     @if(Auth::user()->role > 0)
                                         <a class="bi bi-pencil-square"
                                            href="{{ route('course.edit', $course->id) }}"></a>
-                                        <a class="bi bi-trash" onclick="return confirmDeleteCourse();"
-                                           href="{{ route('course.destroy', $course->id) }}"></a>
+                                        <a class="bi bi-trash" href="#"
+                                           onclick="event.preventDefault(); if (confirmDeleteCourse()) this.nextElementSibling.submit();"></a>
+                                        <form action="{{ route('course.destroy', $course->id) }}" method="POST" class="d-none">
+                                            @csrf
+                                            @method('DELETE')
+                                        </form>
                                     @endif
                                 @endauth
                             </h2>

@@ -85,6 +85,11 @@
     <!-- 中間：裝備清單 -->
     <div class="col-md-8 text-center mb-5">
         <div class="row mt-3">
+            @if (session('error'))
+                <div class="col-md-12">
+                    <h6 class="alert alert-danger">{{ session('error') }}</h6>
+                </div>
+            @endif
             @if($equipments->isEmpty())
                 <div class="col-md-12">
                     <h2>{{ $selectedCategory }}已經被租借完畢</h2>

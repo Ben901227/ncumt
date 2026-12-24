@@ -70,7 +70,7 @@ class CourseReminder extends Mailable
             }
             foreach ($course->users as $user) {
                 Mail::to($user->email)->send(new CourseReminder($course, $user));
-                Log::info('Sending email to ' . $user->email . ', course title: ' . $course->title);
+                Log::info('Sending course reminder', ['user_id' => $user->id, 'course_id' => $course->id]);
             }
         }
     }
