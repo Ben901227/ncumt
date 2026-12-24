@@ -17,4 +17,12 @@ class UserPolicy
     {
         return $actor->id === $user->id || (int) $actor->role === Role::WEB_ADMIN->value;
     }
+
+    /**
+     * 只有網管可以變更角色，非網管的本人也不能改自己的角色
+     */
+    public function updateRole(User $actor, User $user): bool
+    {
+        return (int) $actor->role === Role::WEB_ADMIN->value;
+    }
 }

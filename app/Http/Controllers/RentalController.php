@@ -36,6 +36,13 @@ class RentalController extends Controller
     public function returnRental($rental_id): RedirectResponse
     {
         $rental = Rental::findOrFail($rental_id);
+        abort_unless((int) $rental->user_id === Auth::id(), 403);
+
+        // 已歸還的紀錄不可重複歸還，否則會把已被下一位借走的裝備改回可借
+        if ($rental->actual_return_date) {
+            return redirect()->back()->with('status', '此筆租借已歸還');
+        }
+
         $rental->actual_return_date = Carbon::now()->toDateString();
         $rental->update();
         foreach($rental->rentalEquipment as $rentalEquipment) {

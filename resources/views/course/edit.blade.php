@@ -56,6 +56,9 @@
                                 </div>
                                 <div class="form-group">
                                     <label for="image">社課照片</label>
+                                    @error('image')
+                                    <div class="alert alert-danger">{{ $message }}</div>
+                                    @enderror
                                     <input type="file" name="image" class="form-control" id="image"
                                            accept="image/gif, image/jpeg, image/png">
                                     <img class="img-fluid" id="preview_image" src="{{ asset($course->image) }}"

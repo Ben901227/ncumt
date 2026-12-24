@@ -101,6 +101,8 @@ class Form extends Component
 
     public function submit()
     {
+        abort_unless(Auth::user()?->isOfficer(), 403);
+
         $this->validate();
         if (!$this->validateDay()) {
             return;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
@@ -9,6 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Enum;
 
 class UserController extends Controller
 {
@@ -126,7 +128,10 @@ class UserController extends Controller
     public function updateRole(Request $request, int $userId): \Illuminate\Http\RedirectResponse
     {
         $user = User::findOrFail($userId);
-        $user->role = $request->role;
+        $this->authorize('updateRole', $user);
+        $validated = $request->validate(['role' => ['required', new Enum(Role::class)]]);
+
+        $user->role = $validated['role'];
         $user->save();
 
         $page = $request->input('page', 1);

@@ -8,6 +8,27 @@ use Spatie\LaravelImageOptimizer\Facades\ImageOptimizer;
 trait ImageTrait
 {
     /**
+     * 上傳圖片的驗證規則：依檔案內容判斷類型，不含 SVG（可夾帶腳本）
+     *
+     * @param string $presence required 或 nullable
+     * @return array
+     */
+    protected function imageRules(string $presence = 'required'): array
+    {
+        return [$presence, 'file', 'mimes:jpg,jpeg,png,gif,webp'];
+    }
+
+    protected function imageMessages(): array
+    {
+        return [
+            'image.required' => '請上傳圖片。',
+            'image.file' => '圖片上傳失敗，請重新選擇檔案。',
+            'image.uploaded' => '圖片上傳失敗，檔案可能過大。',
+            'image.mimes' => '圖片僅支援 JPG、PNG、GIF、WebP 格式。',
+        ];
+    }
+
+    /**
      * 存儲並優化圖片
      *
      * @param UploadedFile $file

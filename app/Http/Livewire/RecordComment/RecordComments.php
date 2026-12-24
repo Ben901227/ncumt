@@ -33,8 +33,21 @@ class RecordComments extends Component
         return view('livewire/recordComment/record-comments');
     }
 
+    /**
+     * 取得評論並確認為本人所寫，Livewire 方法可被任何人直接呼叫，不能只靠畫面隱藏按鈕
+     */
+    private function findOwnComment($recordCommentId): RecordComment
+    {
+        $recordComment = RecordComment::findOrFail($recordCommentId);
+        abort_unless(Auth::check() && (int) $recordComment->user_id === Auth::id(), 403);
+
+        return $recordComment;
+    }
+
     public function createRecordComment()
     {
+        abort_unless(Auth::check(), 403);
+
         $this->validate([
             'content' => 'required|max:200',
         ], [
@@ -58,9 +71,9 @@ class RecordComments extends Component
 
     public function editRecordComment($recordCommentId)
     {
+        $recordComment = $this->findOwnComment($recordCommentId);
         $this->successMessage = null;
         $this->selectedRecordCommentId = $recordCommentId;
-        $recordComment = RecordComment::findOrFail($recordCommentId);
         $this->editContent = $recordComment->content;
     }
 
@@ -73,7 +86,7 @@ class RecordComments extends Component
             'editContent.max' => '評論內容不能超過 200 字。',
         ]);
 
-        $recordComment = RecordComment::findOrFail($recordCommentId);
+        $recordComment = $this->findOwnComment($recordCommentId);
         $recordComment->content = $this->editContent;
         $recordComment->update();
         $this->selectedRecordCommentId = null;
@@ -84,7 +97,7 @@ class RecordComments extends Component
 
     public function deleteRecordComment($recordCommentId)
     {
-        $comment = RecordComment::findOrFail($recordCommentId);
+        $comment = $this->findOwnComment($recordCommentId);
         $comment->delete();
 
         $this->recordComments = $this->recordComments->except($recordCommentId);

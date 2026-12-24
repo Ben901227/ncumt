@@ -52,14 +52,14 @@ class RecordController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'end_date' => 'after_or_equal:start_date',
-            'image' => 'required',
+            'image' => $this->imageRules(),
             'CKeditor' => 'required',
 
-        ], [
+        ], array_merge($this->imageMessages(), [
             'end_date.after_or_equal' => '結束日期需在開始日期之後。',
             'image.required' => '請上傳封面照。',
             'CKeditor.required' => '請填寫紀錄內容。',
-        ]);
+        ]));
 
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator)->withInput($request->all());
@@ -124,6 +124,8 @@ class RecordController extends Controller
     {
         $record = Record::findOrFail($id);
 
+        $request->validate(['image' => $this->imageRules('nullable')], $this->imageMessages());
+
         $validator = Validator::make($request->all(), [
             'end_date' => 'after_or_equal:start_date',
             'CKeditor' => 'required',
@@ -173,20 +175,25 @@ class RecordController extends Controller
 
     public function uploadImage(Request $request) {
 
-        if ($request->hasFile('upload')) {
-            $folder_name = "uploads/images/records";
-            $upload_path = public_path() . '/' . $folder_name;
-            $originName = $request->file('upload')->getClientOriginalName();
-            $fileName = pathinfo($originName, PATHINFO_FILENAME);
-            $extension = $request->file('upload')->getClientOriginalExtension();
-            $fileName = $fileName . '_' . time() . '.' . $extension;
+        $validator = Validator::make($request->all(), ['upload' => $this->imageRules()]);
 
-            $request->file('upload')->move($upload_path, $fileName);
-
-            $url = asset($folder_name . '/' . $fileName);
-
-            return response()->json(['fileName' => $fileName, 'uploaded'=> 1, 'url' => $url]);
+        // CKEditor 需要 JSON 格式的錯誤，不能用預設的導回上一頁
+        if ($validator->fails()) {
+            return response()->json([
+                'uploaded' => 0,
+                'error' => ['message' => '圖片上傳失敗，僅支援 JPG、PNG、GIF、WebP 格式。'],
+            ], 422);
         }
 
+        $folder_name = "uploads/images/records";
+        // hashName() 產生隨機檔名，副檔名依檔案內容決定，不使用使用者提供的檔名
+        $fileName = $request->file('upload')->hashName();
+        $request->file('upload')->move(public_path($folder_name), $fileName);
+
+        return response()->json([
+            'fileName' => $fileName,
+            'uploaded' => 1,
+            'url' => asset($folder_name . '/' . $fileName),
+        ]);
     }
 }

@@ -43,6 +43,8 @@ class CourseController extends Controller
      */
     public function store(Request $request)
     {
+        $request->validate(['image' => $this->imageRules()], $this->imageMessages());
+
         $file = $request->image;
         $folder_name = "uploads/images/courses";
         $name = $request->input('title');
@@ -138,6 +140,8 @@ class CourseController extends Controller
      */
     public function update(Request $request, $id)
     {
+        $request->validate(['image' => $this->imageRules('nullable')], $this->imageMessages());
+
         $course = Course::find($id);
 
         if($request->image) {
