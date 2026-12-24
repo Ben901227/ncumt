@@ -65,6 +65,8 @@ sitemap 6.x 會經由 `spatie/image` 要求 `ext-exif`，而 `laradock-php-fpm` 
 
 這一步對使用者沒有可見變化，可以先合併。
 
+**進度：0.1–0.4 已在分支 `chore/laravel-13-step-0-prep` 完成（2026-12-25）**，216 個測試通過，資料表結構不變。合併後等 Laravel 9 一起部署。
+
 ### 0.1 先處理 Composer 會裝到開發版的陷阱【實測】
 
 直接執行 `composer update`，Laravel 會變成 `8.x-dev`，不是正式版。原因是兩件事湊在一起：
