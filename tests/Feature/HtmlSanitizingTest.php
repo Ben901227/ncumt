@@ -80,7 +80,7 @@ class HtmlSanitizingTest extends TestCase
         return Livewire::test(Page::class)->lastRenderedDom;
     }
 
-    public function pages(): array
+    public static function pages(): array
     {
         return [
             'post'            => ['renderPost'],
@@ -107,7 +107,7 @@ class HtmlSanitizingTest extends TestCase
         $this->assertStringNotContainsString('evilLink', $page);
     }
 
-    public function dangerousHtml(): array
+    public static function dangerousHtml(): array
     {
         return [
             'mixed case javascript'   => ['<a href=" JaVaScRiPt:evil()">x</a>'],
@@ -143,7 +143,7 @@ class HtmlSanitizingTest extends TestCase
     }
 
     /** CKEditor 5 classic build 會輸出的格式 */
-    public function editorHtml(): array
+    public static function editorHtml(): array
     {
         return [
             'headings'       => ['<h2>一</h2><h3>二</h3><h4>三</h4>'],

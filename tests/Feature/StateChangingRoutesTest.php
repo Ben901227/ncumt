@@ -81,7 +81,7 @@ class StateChangingRoutesTest extends TestCase
         });
     }
 
-    public function deletions(): array
+    public static function deletions(): array
     {
         return [
             'calendar' => ['createEvent', 'calendar.delete'],
