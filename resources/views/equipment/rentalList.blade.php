@@ -53,11 +53,12 @@
                                                 <tr>
                                                     <td class="fw-bold">操作</td>
                                                     <td>
-                                                        <button type="button"
-                                                                onclick="window.location='{{ route('rental.returnPersonalRental', $rental->id) }}'"
-                                                                class="btn btn-primary btn-sm">
-                                                            歸還
-                                                        </button>
+                                                        <form action="{{ route('rental.returnPersonalRental', $rental->id) }}" method="POST">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-primary btn-sm">
+                                                                歸還
+                                                            </button>
+                                                        </form>
                                                     </td>
                                                 </tr>
                                             @endif

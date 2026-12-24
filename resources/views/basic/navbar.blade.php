@@ -89,7 +89,12 @@
                             <li><a href="{{ route('user.show', Auth::user()->id )}}">{{ __('個人資料') }}</a></li>
                             <li><a href="{{ route('course.showRecord') }}">{{ __('已報名社課') }}</a></li>
                             <li><a href="{{ route('rental.personalRentalRecord') }}">{{ __('已租借清單') }}</a></li>
-                            <li><a href="/portal/logout">{{ __('登出') }}</a></li>
+                            <li>
+                                <a href="#" onclick="event.preventDefault(); this.nextElementSibling.submit();">{{ __('登出') }}</a>
+                                <form action="{{ route('portal.logout') }}" method="POST" class="d-none">
+                                    @csrf
+                                </form>
+                            </li>
                         </ul>
                 @endif
             </ul>
