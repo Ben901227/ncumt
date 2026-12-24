@@ -37,4 +37,23 @@ class DiscordErrorReportTest extends TestCase
         $this->assertStringNotContainsString('0912345678', $sent);
         $this->assertStringContainsString('QueryException', $record['message']);
     }
+
+    /** Discord 連不上時，不能蓋掉原本的錯誤，也不能把 webhook 網址寫進 log */
+    public function test_unreachable_discord_does_not_throw_or_leak_webhook(): void
+    {
+        $log = new TestHandler();
+        config([
+            'logging.default'                      => 'capture',
+            'logging.channels.capture'             => ['driver' => 'custom', 'via' => fn () => new Logger('capture', [$log])],
+            'logging.channels.discord.webhook_url' => 'http://127.0.0.1:1/webhook-token',
+        ]);
+
+        $this->app->make(ExceptionHandler::class)->report(new \RuntimeException('原本的錯誤'));
+
+        $this->assertTrue($log->hasErrorThatContains('原本的錯誤'));
+        $this->assertTrue($log->hasWarningThatContains('Discord 通知傳送失敗'));
+        foreach ($log->getRecords() as $record) {
+            $this->assertStringNotContainsString('webhook-token', (new LineFormatter())->format($record));
+        }
+    }
 }

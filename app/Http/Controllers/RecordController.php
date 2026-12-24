@@ -67,7 +67,6 @@ class RecordController extends Controller
 
         $file = $request->image;
         $folder_name = "uploads/images/records";
-        $name = $request->input('name');
 
         $record = New Record();
         $record->name = $request->input('name');
@@ -75,7 +74,7 @@ class RecordController extends Controller
         $record->category = $request->input('category');
         $record->start_date = $request->input('start_date');
         $record->end_date = $request->input('end_date');
-        $record->image = $this->storeImage($file, $folder_name, $name);
+        $record->image = $this->storeImage($file, $folder_name);
         $record->content = $request->input('CKeditor');
         $record->save();
 
@@ -132,15 +131,14 @@ class RecordController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return redirect()->back()->with('status','結束日期需在開始日期之後，請再次確認。');
+            return redirect()->back()->with('status','結束日期需在開始日期之後，請再次確認。')->withInput();
         }
 
+        $oldImage = $record->image;
         if($request->image) {
-            File::delete(public_path($record->image));
             $file = $request->image;
             $folder_name = "uploads/images/records";
-            $name = $request->input('name');
-            $record->image = $this->storeImage($file, $folder_name, $name);
+            $record->image = $this->storeImage($file, $folder_name);
         }
 
         $record->name = $request->input('name');
@@ -150,6 +148,11 @@ class RecordController extends Controller
         $record->end_date = $request->input('end_date');
         $record->content = $request->input('CKeditor');
         $record->update();
+
+        // 確定儲存成功才刪舊圖
+        if ($oldImage && $record->image !== $oldImage) {
+            File::delete(public_path($oldImage));
+        }
 
         return redirect()->route('record.show', $record->id);
     }

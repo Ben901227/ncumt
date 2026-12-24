@@ -32,19 +32,19 @@
                                 <div class="form-group">
                                     <label for="name" class="form-label">路線名稱</label>
                                     <input type="text" name="name" class="form-control" id="name"
-                                           value="{{ $record->name }}" required>
+                                           value="{{ old('name', $record->name) }}" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="description" class="form-label">路線簡介 </label>
                                     <textarea name="description" class="form-control" id="description"
-                                              required>{{ $record->description }}</textarea>
+                                              required>{{ old('description', $record->description) }}</textarea>
                                 </div>
                                 <div class="form-group">
                                     <label for="category" class="form-label">路線類別</label>
                                     <select id="category" name="category" class="form-select" required>
-                                        <option value="0" {{ $record->category == 0 ? 'selected' : ''}}>中級山</option>
-                                        <option value="1" {{ $record->category == 1 ? 'selected' : ''}}>高山</option>
-                                        <option value="2" {{ $record->category == 2 ? 'selected' : ''}}>溯溪</option>
+                                        <option value="0" {{ old('category', $record->category) == 0 ? 'selected' : ''}}>中級山</option>
+                                        <option value="1" {{ old('category', $record->category) == 1 ? 'selected' : ''}}>高山</option>
+                                        <option value="2" {{ old('category', $record->category) == 2 ? 'selected' : ''}}>溯溪</option>
                                     </select>
                                 </div>
                                 <div class="row">
@@ -56,12 +56,12 @@
                                     <div class="form-group col-md-6">
                                         <label for="start_date">出發日期</label>
                                         <input type="date" class="form-control" id="start_date" name="start_date"
-                                               value="{{ $record->start_date }}" required>
+                                               value="{{ old('start_date', $record->start_date) }}" required>
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="end_date">結束日期</label>
                                         <input type="date" class="form-control" id="end_date" name="end_date"
-                                               value="{{ $record->end_date }}" required>
+                                               value="{{ old('end_date', $record->end_date) }}" required>
                                     </div>
                                 </div>
                                 <div class="form-group col-md-12">
@@ -80,7 +80,7 @@
                                     <div class="alert alert-danger">{{ $message }}</div>
                                     @enderror
                                     <textarea class="form-control" id="CKeditor"
-                                              name="CKeditor">{{ $record->content }}</textarea>
+                                              name="CKeditor">{{ old('CKeditor', $record->content) }}</textarea>
                                 </div>
                                 <div class="row">
                                     <div class="text-center">

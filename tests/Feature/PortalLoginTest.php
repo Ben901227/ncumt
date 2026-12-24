@@ -8,6 +8,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Tests\CreatesUsers;
@@ -183,5 +184,73 @@ class PortalLoginTest extends TestCase
         $this->loginAs($this->profile(['personalId' => 'A123456789']));
 
         $this->assertSame('A123456789', User::firstOrFail()->personal_id);
+    }
+
+    /** @return array<string, array{array}> */
+    public static function missingEmails(): array
+    {
+        return ['field missing' => [[]], 'null' => [['email' => null]]];
+    }
+
+    /** @dataProvider missingEmails */
+    public function test_existing_student_can_log_in_when_portal_omits_email(array $email): void
+    {
+        $student = $this->createPortalUser(['student_id' => '110000001']);
+
+        $this->loginAs(['identifier' => 'student-1', 'studentId' => '110000001', 'chineseName' => '王小明'] + $email)
+            ->assertRedirect();
+
+        $this->assertAuthenticatedAs($student);
+    }
+
+    /** @dataProvider missingEmails */
+    public function test_new_user_without_email_sees_message(array $email): void
+    {
+        $this->loginAs(['identifier' => 'guest-1', 'chineseName' => '王小明'] + $email)
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('status', 'Portal 沒有提供電子信箱，無法建立帳號，請聯絡網管。');
+
+        $this->assertGuest();
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_retry_after_failed_login_returns_to_original_page(): void
+    {
+        $this->get(route('portal.index'), ['Referer' => route('record.index')]);
+        $this->fakePortal($this->profile());
+        $this->get('/portal/callback?code=code&state=expired')->assertRedirect(route('portal.index'));
+        $this->get(route('portal.index'))->assertOk();
+
+        $this->loginAs($this->profile())->assertRedirect(route('record.index'));
+
+        $this->assertAuthenticated();
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unusablePreviousPages(): array
+    {
+        return [
+            'portal site'    => ['https://portal.ncu.edu.tw/'],
+            'lookalike host' => ['http://localhost.evil.test/'],
+            'callback'       => ['http://localhost/portal/callback?code=1&state=2'],
+            'login page'     => ['http://localhost/portal'],
+        ];
+    }
+
+    /** @dataProvider unusablePreviousPages */
+    public function test_login_goes_home_when_previous_page_is_not_usable(string $previous): void
+    {
+        $this->get(route('portal.index'), ['Referer' => $previous])->assertOk();
+
+        $this->loginAs($this->profile())->assertRedirect(route('index'));
+    }
+
+    public function test_login_log_only_contains_user_id(): void
+    {
+        Log::spy();
+
+        $this->loginAs($this->profile(['studentId' => '110000001']));
+
+        Log::shouldHaveReceived('info')->once()->with('User login', ['user_id' => User::firstOrFail()->id]);
     }
 }

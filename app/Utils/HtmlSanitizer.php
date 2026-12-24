@@ -45,6 +45,14 @@ class HtmlSanitizer
         return self::$purifier->purify((string) $html);
     }
 
+    /** 連結只允許 http/https，其他協定（例如 javascript:）一律換成 # */
+    public static function url(?string $url): string
+    {
+        $url = asset((string) $url);
+
+        return preg_match('#^https?://#i', $url) ? $url : '#';
+    }
+
     private static function config(): HTMLPurifier_Config
     {
         $config = HTMLPurifier_Config::createDefault();

@@ -43,13 +43,10 @@ class CourseController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate(['image' => $this->imageRules()], $this->imageMessages());
+        $this->validateCourse($request, 'required');
 
         $file = $request->image;
         $folder_name = "uploads/images/courses";
-        $name = $request->input('title');
-
-
 
         $course = new Course();
         $course->title = $request->input('title');
@@ -58,7 +55,7 @@ class CourseController extends Controller
         $course->end_date = $request->input('end_date');
         $course->speaker = $request->input('speaker');
         $course->location = $request->input('location');
-        $course->image = $this->storeImage($file, $folder_name, $name);
+        $course->image = $this->storeImage($file, $folder_name);
         if($request->input('videoURL')) {
             $course->videoURL = $request->input('videoURL');
         }
@@ -140,16 +137,15 @@ class CourseController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $request->validate(['image' => $this->imageRules('nullable')], $this->imageMessages());
+        $this->validateCourse($request, 'nullable');
 
         $course = Course::find($id);
 
+        $oldImage = $course->image;
         if($request->image) {
-            File::delete(public_path($course->image));
             $file = $request->image;
             $folder_name = "uploads/images/courses";
-            $name = $request->input('title');
-            $course->image = $this->storeImage($file, $folder_name, $name);
+            $course->image = $this->storeImage($file, $folder_name);
         }
 
         $course->title = $request->input('title');
@@ -168,6 +164,11 @@ class CourseController extends Controller
         $course->modify_user = Auth::user()->id;
         $course->update();
 
+        // 確定儲存成功才刪舊圖
+        if ($oldImage && $course->image !== $oldImage) {
+            File::delete(public_path($oldImage));
+        }
+
         return redirect()->route('course.showRegister')->with('status','社課更新成功');
     }
 
@@ -184,5 +185,18 @@ class CourseController extends Controller
         File::delete(public_path($course->image));
         $course->delete();
         return redirect()->intended(url()->previous())->with('status','社課刪除成功');
+    }
+
+    private function validateCourse(Request $request, string $imagePresence): void
+    {
+        // 連結會直接輸出成 href，不能接受 javascript: 等其他協定
+        $request->validate([
+            'image'    => $this->imageRules($imagePresence),
+            'videoURL' => ['nullable', 'regex:#^https?://#i'],
+            'pptURL'   => ['nullable', 'regex:#^https?://#i'],
+        ], $this->imageMessages() + [
+            'videoURL.regex' => '連結需以 http:// 或 https:// 開頭。',
+            'pptURL.regex'   => '連結需以 http:// 或 https:// 開頭。',
+        ]);
     }
 }

@@ -9,6 +9,7 @@ use App\Models\Rental;
 use App\Models\RentalEquipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -81,5 +82,19 @@ class RentalReturnTest extends TestCase
 
         $this->assertSame('2026-01-05', $oldRental->fresh()->actual_return_date);
         $this->assertEquals(EquipmentStatus::BORROWED->value, $equipment->fresh()->status);
+    }
+
+    /** 檢查「是否已歸還」前要先鎖定紀錄，否則同時送出的兩個請求都會通過 */
+    public function test_rental_is_locked_before_checking_return_state(): void
+    {
+        $renter = $this->createUser();
+        $rental = $this->createRental($renter, $this->createEquipment());
+        DB::enableQueryLog();
+
+        $this->actingAs($renter)->post(route('rental.returnPersonalRental', $rental->id));
+
+        $reads = array_filter(array_column(DB::getQueryLog(), 'query'), fn ($sql) => str_starts_with($sql, 'select * from `rentals`'));
+        $this->assertNotEmpty($reads);
+        $this->assertStringEndsWith('for update', reset($reads));
     }
 }

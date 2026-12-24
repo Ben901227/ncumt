@@ -7,6 +7,7 @@ use App\Enums\LoginMethod;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
@@ -14,7 +15,12 @@ class PortalLoginController extends Controller
 {
     public function index()
     {
-        session(['previous_page' => url()->previous()]);
+        // 登入失敗會導回這裡，此時上一頁是 callback 或 Portal，要保留原本記住的頁面
+        $previousUrl = url()->previous();
+        if ($this->canReturnTo($previousUrl)) {
+            session(['previous_page' => $previousUrl]);
+        }
+
         return view('basic.portal');
     }
 
@@ -34,15 +40,20 @@ class PortalLoginController extends Controller
 
         $portalIdentifier = (string) $user_portal->getId();
         $studentId = $user_portal->user['studentId'] ?? null;
-        $existUser = $this->findUser($portalIdentifier, $studentId, $user_portal->user['email']);
+        $email = $user_portal->user['email'] ?? null;
+        $existUser = $this->findUser($portalIdentifier, $studentId, $email);
         $academyRecords = $user_portal->user['academyRecords'] ?? null;
         if (is_null($existUser)) {
+            if (blank($email)) {
+                return redirect()->route('portal.index')->with('status', 'Portal 沒有提供電子信箱，無法建立帳號，請聯絡網管。');
+            }
+
             $user = new User();
             $user->student_id = $studentId;
             $user->portal_identifier = $portalIdentifier;
-            $user->name_zh = $user_portal->user['chineseName'] ?? $user_portal->user['email'];
+            $user->name_zh = $user_portal->user['chineseName'] ?? $email;
             $user->name_en = $user_portal->user['englishName'] ?? null;
-            $user->email = $user_portal->user['email'];
+            $user->email = $email;
             $user->phone = $user_portal->user['mobilePhone'] ?? null;
             $user->personal_id = $user_portal->user['personalId'] ?? null;
             $user->gender = $user_portal->user['gender'] ?? null;
@@ -70,15 +81,17 @@ class PortalLoginController extends Controller
         }
         $this->logUserLoginInfo();
 
-        if (session()->has('previous_page')) {
-            $url = session('previous_page');
-            if ($url != config('app.url') . '/portal') {
-                session()->forget('previous_page');
-                return redirect()->intended($url);
-            }
-        }
+        return redirect()->intended(session()->pull('previous_page', route('index')));
+    }
 
-        return redirect()->route('index');
+    /**
+     * 只回到本站、且不屬於登入流程的頁面
+     */
+    private function canReturnTo(string $url): bool
+    {
+        $path = Str::after($url, url('/'));
+
+        return ($url === url('/') || Str::startsWith($url, url('/') . '/')) && !Str::startsWith($path, '/portal');
     }
 
     public function logout(): \Illuminate\Http\RedirectResponse
@@ -100,13 +113,17 @@ class PortalLoginController extends Controller
      * email 可由使用者自行修改，不能用來辨識身分。只有還沒記錄 Portal 識別碼、也沒有學號的舊帳號，
      * 才在第一次登入時用 email 對應一次；對應到多筆時無法判斷是誰，視為新使用者。
      */
-    private function findUser(string $portalIdentifier, ?string $studentId, string $email): ?User
+    private function findUser(string $portalIdentifier, ?string $studentId, ?string $email): ?User
     {
         $user = is_null($studentId) ? null : User::where('student_id', $studentId)->first();
         $user ??= User::where('portal_identifier', $portalIdentifier)->first();
 
         if ($user || !is_null($studentId)) {
             return $user;
+        }
+
+        if (blank($email)) {
+            return null;
         }
 
         $legacyUsers = User::where('email', $email)

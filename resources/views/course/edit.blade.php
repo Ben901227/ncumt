@@ -23,35 +23,35 @@
                                 <div class="form-group">
                                     <label for="title" class="form-label">社課名稱</label>
                                     <input type="text" name="title" class="form-control" id="title"
-                                           value="{{ $course->title }}" required>
+                                           value="{{ old('title', $course->title) }}" required>
                                 </div>
                                 <div class="form-group">
                                     <label for="description" class="form-label">社課簡介 </label>
                                     <textarea name="description" class="form-control"
-                                              id="description">{{ $course->description }}</textarea>
+                                              id="description">{{ old('description', $course->description) }}</textarea>
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-6">
                                         <label for="date_start" class="form-label">開始時間</label>
                                         <input type="datetime-local" class="form-control" name="start_date"
-                                               value="{{ $course->start_date }}" required>
+                                               value="{{ old('start_date', $course->start_date) }}" required>
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="end_date" class="form-label">結束時間</label>
                                         <input type="datetime-local" class="form-control" name="end_date"
-                                               value="{{ $course->end_date }}" required>
+                                               value="{{ old('end_date', $course->end_date) }}" required>
                                     </div>
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-6">
                                         <label for="speaker" class="form-label">社課講師</label>
                                         <input type="text" name="speaker" class="form-control" id="speaker"
-                                               value="{{ $course->speaker }}" required>
+                                               value="{{ old('speaker', $course->speaker) }}" required>
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="location" class="form-label">社課地點</label>
                                         <input type="text" class="form-control" id="location" name="location"
-                                               value="{{ $course->location }}" required>
+                                               value="{{ old('location', $course->location) }}" required>
                                     </div>
                                 </div>
                                 <div class="form-group">
@@ -68,12 +68,14 @@
                                 <div class="form-group">
                                     <label for="videoURL" class="form-label">社課影片連結</label>
                                     <input type="url" name="videoURL" class="form-control" id="videoURL"
-                                           value="{{ $course->videoURL }}">
+                                           value="{{ old('videoURL', $course->videoURL) }}">
+                                    @error('videoURL') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="pptURL" class="form-label">社課簡報連結</label>
                                     <input type="url" name="pptURL" class="form-control" id="pptURL"
-                                           value="{{ $course->pptURL }}">
+                                           value="{{ old('pptURL', $course->pptURL) }}">
+                                    @error('pptURL') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="row">
                                     <div class="text-center">
