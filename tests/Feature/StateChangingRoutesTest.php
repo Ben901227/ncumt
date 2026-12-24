@@ -112,6 +112,26 @@ class StateChangingRoutesTest extends TestCase
         $this->assertNotNull($model->fresh());
     }
 
+    /** 瀏覽器會用 Sec-Fetch-Site 標示請求來源，只有同源可以不帶 token */
+    #[DataProvider('foreignSites')]
+    public function test_request_from_another_site_without_csrf_token_is_rejected(string $site): void
+    {
+        $event = $this->createEvent();
+        $this->enableCsrf();
+
+        $this->actingAs($this->createUser(Role::WEB_ADMIN))
+            ->withHeader('Sec-Fetch-Site', $site)
+            ->delete(route('calendar.delete', $event->id))
+            ->assertStatus(419);
+
+        $this->assertNotNull($event->fresh());
+    }
+
+    public static function foreignSites(): array
+    {
+        return ['cross-site' => ['cross-site'], 'same-site' => ['same-site'], 'none' => ['none']];
+    }
+
     #[DataProvider('deletions')]
     public function test_officer_can_delete_with_csrf_token(string $create, string $route): void
     {
