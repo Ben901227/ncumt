@@ -156,7 +156,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 
 正式站的設定已確認屬於可沿用的組合（587 + `tls` 或 465 + `ssl`），但仍要實寄確認。
 
-Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10（含 Livewire 3）、11、12 也以相同方式測過。
+Laravel 9 已用本機 SMTP 伺服器實測這兩種組合（含 TLS 憑證驗證與帳號登入）：報名信經資料庫佇列與 worker 寄出，提醒信直接寄出，寄件人、中文主旨與內文都正確。Laravel 10（含 Livewire 3）、11、12、13 也以相同方式測過。
 
 **驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
 **回復**：見文末「回復方式」。佇列裡的信要先處理完。
@@ -333,6 +333,8 @@ return [
 
 ## 步驟 6：Laravel 13
 
+**進度：已在本機分支 `chore/laravel-13` 完成（2026-12-25）**，資料表結構不變，`composer audit` 為 0。程式只改了 CSRF 的父類別。
+
 ### composer
 
 - `laravel/framework: ^13.0`、`laravel/tinker: ^3.0`
@@ -342,11 +344,11 @@ return [
 
 | 項目 | 檔案 | 改法 |
 |---|---|---|
-| CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`；舊名仍可用但已棄用 |
+| CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別已改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`。新行為：瀏覽器標示為同源（`Sec-Fetch-Site: same-origin`）的請求可以不帶 token，其他一律照舊檢查。跨站、同站不同子網域、沒有標頭的請求，沒有 token 都回 419【實測】 |
 | 測試資料來源 | 所有使用 `@dataProvider` 的測試檔 | `/** @dataProvider x */` 若步驟 2 還沒改，這裡必須改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會失敗【實測】 |
 | Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，216 個測試也全過【實測】，但會讓所有人重新登入 |
-| 快取 | `config/cache.php` | 專案沒有自行使用 `Cache`，不受 `serializable_classes` 影響 |
-| Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 已明確設定，名稱不變 |
+| 快取 | `config/cache.php` | 沒有設定 `serializable_classes`，維持原本行為；專案也沒有自行使用 `Cache` |
+| Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 專案的設定檔已明確設定，不會套用 13 的新預設值。在 12 與 13 印出的名稱相同【實測】 |
 
 **驗證**：全部測試、步驟 3 的瀏覽器清單、Portal 登入登出、報名收信、Discord 告警、`composer audit`。
 
@@ -373,6 +375,28 @@ return [
 - **#117 要先部署**：它會加密既有的身分證字號、改變登入比對方式。已於 2026-12-25 部署，公開頁面正常。**真實帳號的 Portal 登入、租借歸還、個人資料頁還沒有人確認**，確認前不要進行第 1 次升級部署，才分得出問題來自哪一邊。
 - 若時程只夠到 12，2027-02-24 前仍要再升 13。
 
+## 三次部署的前提與步驟
+
+共同步驟見下一節，這裡只列每次不同的地方。**main 上只合併到該次要部署的 PR**，下一批等這次部署穩定後再合併，正式站才不會拉到還不該上線的版本。
+
+### 第 1 次：步驟 0 + Laravel 9
+
+- **前提**：#118、#119 已合併（完成）；真實帳號已在正式站確認 Portal 登入、租借歸還、個人資料頁（待確認）。
+- **部署前**：依步驟 1 的「SMTP 加密設定」核對 `.env`。
+- **部署後**：立刻報名一次社課，確認收到信；再登入一次。觀察寄信幾天。
+
+### 第 2 次：Laravel 10 + Livewire 3
+
+- **前提**：第 1 次部署後寄信正常；PR 3、PR 4 都已合併，不要只上 PR 3。
+- **部署時**：選離峰時間。view 快取一定要清，否則幾乎所有頁面都是 500。
+- **部署後**：確認 `/livewire/livewire.min.js` 的內容是 JavaScript 而不是網頁；依步驟 3 的清單操作評分、評論、換頁、租借；確認 Discord 告警收得到。已開著的舊頁面要重新整理。
+
+### 第 3 次：Laravel 11–13
+
+- **前提**：第 2 次部署後互動功能正常；PR 5、6、7 都已合併；PHP 在 8.4.1 以上（見下方 laradock）。
+- **部署前**：依步驟 1 的「SMTP 加密設定」再核對一次，11 以後會依連接埠判斷加密方式。
+- **部署後**：執行步驟 6 的驗證清單，並再寄一次報名信。
+
 ## 部署注意事項
 
 每次部署依序執行：
@@ -397,8 +421,9 @@ return [
 
 ### laradock
 
-- 本機的 `php-fpm` 與 `workspace` 都已是 PHP 8.4（`PHP_VERSION=8.4`），符合 13 要求的 8.3 以上，**本機不用再改 PHP**。
-- 正式站的 PHP 版本已確認符合需求（2026-12-25）。13 需要 8.3 以上；測試用的組合是 8.4，也建議維持 8.4，因為目前的 `composer.lock` 與 13 的部分開發相依（`spatie/laravel-ignition` 2.13）要求 8.4。
+- **PHP 需要 8.4.1 以上。** Laravel 13 本身只要求 8.3，但每一版 `composer.lock` 的正式套件都要求 8.4.1（13 有 16 個 Symfony 8 套件）。版本不足時 `composer install` 會拒絕安裝。
+- 本機的 `php-fpm` 與 `workspace` 映像是 PHP 8.4，測試用 8.4.26，不用再改。
+- 正式站的 PHP 版本已確認符合需求（2026-12-25）。第 3 次部署前仍要用 `php -v` 核對 `php-fpm`、執行 Composer 與 cron 的容器都在 8.4.1 以上；不足時先把 laradock 的 `PHP_VERSION` 設為 `8.4`、重建映像，確認目前版本正常後再部署。
 - 9 與 10 官方沒有宣告支援 PHP 8.4，會出現棄用訊息但測試全過【實測】。這是不在這兩版久留的另一個理由。
 - 若啟用 `php-worker` 容器，PHP 版本要與 `php-fpm` 一致，並安裝相同擴充。
 - 現有 nginx 設定會把 `/livewire/livewire.min.js` 轉給 `index.php`，不用改【實測】。`APP_DEBUG=false` 時只有 min 版，`livewire.js` 不存在。正式站若有靜態 `.js` 的規則要另外確認。
@@ -418,7 +443,7 @@ return [
 
 ## 測試安全網
 
-共 216 個測試，在 Laravel 8 與試跑的每一版都通過。為升級新增的是這 4 個檔案、50 個測試：
+Laravel 8 時共 216 個測試，試跑的每一版都通過；之後各步驟又補了一些，數量見各步驟的進度。為升級新增的是這 4 個檔案、50 個測試：
 
 | 檔案 | 涵蓋 |
 |---|---|
