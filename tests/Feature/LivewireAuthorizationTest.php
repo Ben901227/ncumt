@@ -64,13 +64,13 @@ class LivewireAuthorizationTest extends TestCase
         }
     }
 
-    public function nonOfficers(): array
+    public static function nonOfficers(): array
     {
         return ['guest' => [null], 'non member' => [Role::NON_MEMBER], 'member' => [Role::MEMBER]];
     }
 
     /** 網管也不能動別人的評論，與畫面上的按鈕一致 */
-    public function nonAuthors(): array
+    public static function nonAuthors(): array
     {
         return ['guest' => [null], 'other member' => [Role::MEMBER], 'web admin' => [Role::WEB_ADMIN]];
     }

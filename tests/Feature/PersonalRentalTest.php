@@ -34,7 +34,7 @@ class PersonalRentalTest extends TestCase
         Equipment::whereKey($equipment->id)->update(['status' => $status->value]);
     }
 
-    public function prices(): array
+    public static function prices(): array
     {
         return ['member' => [Role::MEMBER, 20], 'non member' => [Role::NON_MEMBER, 40]];
     }
@@ -87,7 +87,7 @@ class PersonalRentalTest extends TestCase
         $this->assertSame(0, Rental::count());
     }
 
-    public function unavailableStatuses(): array
+    public static function unavailableStatuses(): array
     {
         return ['borrowed' => [EquipmentStatus::BORROWED], 'lost' => [EquipmentStatus::LOST]];
     }

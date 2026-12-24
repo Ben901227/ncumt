@@ -81,7 +81,7 @@ class ImageUploadTest extends TestCase
         ], $overrides);
     }
 
-    public function dangerousFiles(): array
+    public static function dangerousFiles(): array
     {
         return [
             'php script'                   => ['shell.php', '<?php echo 1;'],

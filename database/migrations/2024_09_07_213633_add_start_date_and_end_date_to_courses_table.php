@@ -14,7 +14,7 @@ class AddStartDateAndEndDateToCoursesTable extends Migration
     public function up()
     {
         Schema::table('courses', function (Blueprint $table) {
-            $table->date('date')->nullable()->change();
+            $table->date('date')->nullable()->comment('社課日期')->change();
             $table->dateTime('start_date')->nullable()->comment('課程開始時間');
             $table->dateTime('end_date')->nullable()->comment('課程結束時間');
         });

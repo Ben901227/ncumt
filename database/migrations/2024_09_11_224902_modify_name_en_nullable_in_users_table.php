@@ -14,7 +14,7 @@ class ModifyNameEnNullableInUsersTable extends Migration
     public function up()
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('name_en')->nullable()->change();
+            $table->string('name_en')->nullable()->comment('英文名字')->change();
         });
     }
 
