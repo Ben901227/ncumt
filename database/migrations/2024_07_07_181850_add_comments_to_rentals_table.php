@@ -16,9 +16,9 @@ class AddCommentsToRentalsTable extends Migration
         Schema::table('rentals', function (Blueprint $table) {
             $table->comment = '租借記錄表';
             $table->unsignedBigInteger('user_id')->comment('租借者 ID')->change();
-            $table->date('rental_date')->comment('租借日期')->change();
-            $table->date('return_date')->comment('預計歸還日期')->change();
-            $table->date('actual_return_date')->comment('實際歸還日期')->change();
+            $table->date('rental_date')->nullable()->comment('租借日期')->change();
+            $table->date('return_date')->nullable()->comment('預計歸還日期')->change();
+            $table->date('actual_return_date')->nullable()->comment('實際歸還日期')->change();
             $table->integer('rental_amount')->comment('租借總金額')->change();
             $table->unsignedBigInteger('create_user')->nullable()->comment('建立者 ID');
             $table->unsignedBigInteger('modify_user')->nullable()->comment('更新者 ID');
