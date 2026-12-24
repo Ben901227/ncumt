@@ -168,4 +168,15 @@ class UserProfileUpdateTest extends TestCase
             ->put(route('user.update', $member->id), $this->payload(['name_zh' => '', 'phone' => '<script>']))
             ->assertSessionHasErrors(['name_zh', 'phone']);
     }
+
+    /** 訪客沒有學號，後端也不使用這個欄位，不能因此擋住送出 */
+    public function test_student_id_is_not_required_on_edit_page(): void
+    {
+        $guest = $this->makeUser(Role::MEMBER, 'guest@example.com');
+
+        $html = $this->actingAs($guest)->get(route('user.edit', $guest->id))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('/<input[^>]*id="studentID"[^>]*>/', $html, $input));
+        $this->assertStringNotContainsString('required', $input[0]);
+    }
 }
