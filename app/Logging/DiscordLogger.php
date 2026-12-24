@@ -4,7 +4,9 @@ namespace App\Logging;
 
 use Illuminate\Support\Facades\Log;
 use Monolog\Handler\AbstractProcessingHandler;
+use Monolog\Level;
 use Monolog\Logger;
+use Monolog\LogRecord;
 
 class DiscordLogger
 {
@@ -23,22 +25,22 @@ class DiscordHandler extends AbstractProcessingHandler
 {
     private $webhookUrl;
 
-    public function __construct($webhookUrl, $level = Logger::ERROR, bool $bubble = true)
+    public function __construct($webhookUrl, int|string|Level $level = Level::Error, bool $bubble = true)
     {
         parent::__construct($level, $bubble);
         $this->webhookUrl = $webhookUrl;
     }
 
-    protected function write(array $record): void
+    protected function write(LogRecord $record): void
     {
         if (empty($this->webhookUrl)) {
             return;
         }
 
-        $message = "**Error: **". $record['message'];
+        $message = "**Error: **". $record->message;
 
         // 提取上下文中的信息
-        $context = $record['context'];
+        $context = $record->context;
         $file = $context['file'] ?? 'Unknown file';
         $line = $context['line'] ?? 'Unknown line';
         $code = $context['code'] ?? 'Unknown code';

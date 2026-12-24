@@ -11,6 +11,7 @@ use App\Models\RentalEquipment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -39,7 +40,7 @@ class PersonalRentalTest extends TestCase
         return ['member' => [Role::MEMBER, 20], 'non member' => [Role::NON_MEMBER, 40]];
     }
 
-    /** @dataProvider prices */
+    #[DataProvider('prices')]
     public function test_confirm_creates_rental_with_price_for_role(Role $role, int $amount): void
     {
         $user = $this->createUser($role);
@@ -94,9 +95,8 @@ class PersonalRentalTest extends TestCase
 
     /**
      * 加入清單後才被別人借走：整筆拒絕，並把該裝備移出清單讓使用者重新確認
-     *
-     * @dataProvider unavailableStatuses
      */
+    #[DataProvider('unavailableStatuses')]
     public function test_unavailable_equipment_rejects_whole_rental(EquipmentStatus $status): void
     {
         $available = $this->createEquipment();

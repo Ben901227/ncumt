@@ -9,7 +9,10 @@ class Course extends Model
 {
     use HasFactory;
 
-    protected $dates = ['start_date', 'end_date'];
+    protected $casts = [
+        'start_date' => 'datetime',
+        'end_date' => 'datetime',
+    ];
 
     public function courseRecord(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

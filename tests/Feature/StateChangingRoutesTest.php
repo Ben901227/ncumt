@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -90,7 +91,7 @@ class StateChangingRoutesTest extends TestCase
         ];
     }
 
-    /** @dataProvider deletions */
+    #[DataProvider('deletions')]
     public function test_get_does_not_delete(string $create, string $route): void
     {
         $model = $this->$create();
@@ -100,7 +101,7 @@ class StateChangingRoutesTest extends TestCase
         $this->assertNotNull($model->fresh());
     }
 
-    /** @dataProvider deletions */
+    #[DataProvider('deletions')]
     public function test_delete_without_csrf_token_is_rejected(string $create, string $route): void
     {
         $model = $this->$create();
@@ -111,7 +112,7 @@ class StateChangingRoutesTest extends TestCase
         $this->assertNotNull($model->fresh());
     }
 
-    /** @dataProvider deletions */
+    #[DataProvider('deletions')]
     public function test_officer_can_delete_with_csrf_token(string $create, string $route): void
     {
         $model = $this->$create();
@@ -125,7 +126,7 @@ class StateChangingRoutesTest extends TestCase
         $this->assertNull($model->fresh());
     }
 
-    /** @dataProvider deletions */
+    #[DataProvider('deletions')]
     public function test_member_cannot_delete(string $create, string $route): void
     {
         $model = $this->$create();

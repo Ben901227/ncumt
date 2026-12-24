@@ -8,6 +8,7 @@ use App\Models\Record;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ class ImageUploadTest extends TestCase
         // 上傳會寫進 public/，測試改用暫存目錄
         $this->publicPath = sys_get_temp_dir() . '/' . uniqid('ncumt-public-');
         File::makeDirectory($this->publicPath);
-        $this->app->instance('path.public', $this->publicPath);
+        $this->app->usePublicPath($this->publicPath);
 
         $this->actingAs($this->createUser(Role::DESIGN));
     }
@@ -92,7 +93,7 @@ class ImageUploadTest extends TestCase
         ];
     }
 
-    /** @dataProvider dangerousFiles */
+    #[DataProvider('dangerousFiles')]
     public function test_editor_upload_rejects_non_images(string $name, string $contents): void
     {
         $this->post(route('record.uploadImage'), ['upload' => $this->upload($name, $contents)])
@@ -115,7 +116,7 @@ class ImageUploadTest extends TestCase
         $this->assertSame(asset($files[0]), $response->json('url'));
     }
 
-    /** @dataProvider dangerousFiles */
+    #[DataProvider('dangerousFiles')]
     public function test_record_cover_rejects_non_images(string $name, string $contents): void
     {
         $this->post(route('record.store'), $this->recordPayload(['image' => $this->upload($name, $contents)]))
@@ -158,7 +159,7 @@ class ImageUploadTest extends TestCase
         $this->assertSame('雪山', $record->fresh()->name);
     }
 
-    /** @dataProvider dangerousFiles */
+    #[DataProvider('dangerousFiles')]
     public function test_course_image_rejects_non_images(string $name, string $contents): void
     {
         $this->post(route('course.store'), $this->coursePayload(['image' => $this->upload($name, $contents)]))
@@ -186,7 +187,7 @@ class ImageUploadTest extends TestCase
         return ['slash' => ['雪山/大霸尖山'], 'long' => [str_repeat('山', 90)], 'parent directory' => ['../../x']];
     }
 
-    /** @dataProvider awkwardNames */
+    #[DataProvider('awkwardNames')]
     public function test_cover_filename_does_not_depend_on_record_name(string $name): void
     {
         $this->post(route('record.store'), $this->recordPayload(['name' => $name, 'image' => $this->upload('a.png', $this->png())]))
@@ -284,7 +285,7 @@ class ImageUploadTest extends TestCase
         return ['script' => ['javascript://example.com/%0aalert(1)'], 'data' => ['data://text/html,x']];
     }
 
-    /** @dataProvider unsafeLinks */
+    #[DataProvider('unsafeLinks')]
     public function test_course_links_only_accept_web_urls(string $url): void
     {
         foreach (['videoURL', 'pptURL'] as $field) {

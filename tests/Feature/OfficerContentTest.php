@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -35,10 +36,7 @@ class OfficerContentTest extends TestCase
         // 上傳會寫進 public/，測試改用暫存目錄
         $this->publicPath = sys_get_temp_dir() . '/' . uniqid('ncumt-public-');
         File::makeDirectory($this->publicPath);
-        // Laravel 10 起 public_path() 不再讀容器的 path.public，要改用 usePublicPath()
-        method_exists($this->app, 'usePublicPath')
-            ? $this->app->usePublicPath($this->publicPath)
-            : $this->app->instance('path.public', $this->publicPath);
+        $this->app->usePublicPath($this->publicPath);
 
         $this->officer = $this->createUser(Role::DESIGN);
         $this->actingAs($this->officer);
@@ -67,7 +65,7 @@ class OfficerContentTest extends TestCase
         ];
     }
 
-    /** @dataProvider createPages */
+    #[DataProvider('createPages')]
     public function test_create_page_opens(string $route): void
     {
         $this->get(route($route))->assertOk()->assertSee('<form', false);

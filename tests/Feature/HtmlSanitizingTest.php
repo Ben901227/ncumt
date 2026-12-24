@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Record;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -90,7 +91,7 @@ class HtmlSanitizingTest extends TestCase
         ];
     }
 
-    /** @dataProvider pages */
+    #[DataProvider('pages')]
     public function test_page_strips_active_content(string $render): void
     {
         $page = $this->$render(
@@ -124,7 +125,7 @@ class HtmlSanitizingTest extends TestCase
         ];
     }
 
-    /** @dataProvider dangerousHtml */
+    #[DataProvider('dangerousHtml')]
     public function test_dangerous_html_is_removed(string $html): void
     {
         $page = $this->renderRecord('<p>開始</p>' . $html);
@@ -162,7 +163,7 @@ class HtmlSanitizingTest extends TestCase
         ];
     }
 
-    /** @dataProvider editorHtml */
+    #[DataProvider('editorHtml')]
     public function test_editor_formatting_is_preserved(string $html): void
     {
         $this->assertStringContainsString($html, $this->renderRecord($html));

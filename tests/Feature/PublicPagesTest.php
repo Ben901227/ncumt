@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Models\Record;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -70,7 +71,7 @@ class PublicPagesTest extends TestCase
         ];
     }
 
-    /** @dataProvider publicUrls */
+    #[DataProvider('publicUrls')]
     public function test_public_page_opens_without_any_data(string $url, string $expected): void
     {
         $this->get($url)->assertOk()->assertSee($expected);

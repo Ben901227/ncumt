@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -192,7 +193,7 @@ class PortalLoginTest extends TestCase
         return ['field missing' => [[]], 'null' => [['email' => null]]];
     }
 
-    /** @dataProvider missingEmails */
+    #[DataProvider('missingEmails')]
     public function test_existing_student_can_log_in_when_portal_omits_email(array $email): void
     {
         $student = $this->createPortalUser(['student_id' => '110000001']);
@@ -203,7 +204,7 @@ class PortalLoginTest extends TestCase
         $this->assertAuthenticatedAs($student);
     }
 
-    /** @dataProvider missingEmails */
+    #[DataProvider('missingEmails')]
     public function test_new_user_without_email_sees_message(array $email): void
     {
         $this->loginAs(['identifier' => 'guest-1', 'chineseName' => '王小明'] + $email)
@@ -237,7 +238,7 @@ class PortalLoginTest extends TestCase
         ];
     }
 
-    /** @dataProvider unusablePreviousPages */
+    #[DataProvider('unusablePreviousPages')]
     public function test_login_goes_home_when_previous_page_is_not_usable(string $previous): void
     {
         $this->get(route('portal.index'), ['Referer' => $previous])->assertOk();

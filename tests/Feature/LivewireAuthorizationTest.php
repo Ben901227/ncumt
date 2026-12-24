@@ -15,6 +15,7 @@ use App\Models\RecordCommentReply;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\CreatesUsers;
 use Tests\TestCase;
 
@@ -75,7 +76,7 @@ class LivewireAuthorizationTest extends TestCase
         return ['guest' => [null], 'other member' => [Role::MEMBER], 'web admin' => [Role::WEB_ADMIN]];
     }
 
-    /** @dataProvider nonOfficers */
+    #[DataProvider('nonOfficers')]
     public function test_non_officer_cannot_delete_judgement(?Role $role): void
     {
         $judgement = $this->createJudgement();
@@ -96,7 +97,7 @@ class LivewireAuthorizationTest extends TestCase
         $this->assertNull($judgement->fresh());
     }
 
-    /** @dataProvider nonOfficers */
+    #[DataProvider('nonOfficers')]
     public function test_non_officer_cannot_save_judgement(?Role $role): void
     {
         $this->actAs($role);
@@ -130,7 +131,7 @@ class LivewireAuthorizationTest extends TestCase
         $this->assertSame(1, Judgement::count());
     }
 
-    /** @dataProvider nonAuthors */
+    #[DataProvider('nonAuthors')]
     public function test_non_author_cannot_change_comment(?Role $role): void
     {
         $comment = $this->createComment($this->createUser());
@@ -173,7 +174,7 @@ class LivewireAuthorizationTest extends TestCase
             ->set('content', '匿名')->call('createRecordCommentReply')->assertForbidden();
     }
 
-    /** @dataProvider nonAuthors */
+    #[DataProvider('nonAuthors')]
     public function test_non_author_cannot_change_reply(?Role $role): void
     {
         $reply = $this->createReply($this->createUser());
