@@ -1,10 +1,10 @@
 # Laravel 8 → 13 升級計畫
 
-撰寫日期：2026-12-25。基準：`fix/authorization-holes`（0a200dc）。其他修正合併後，開工前要重跑一次「步驟 0」的檢查。
+撰寫日期：2026-12-25。試跑基準：`fix/authorization-holes` 的 0a200dc，當時有 108 個測試。之後同一個 PR 又加入登入與個資、租借、套件更新、HTML 過濾等修正與更多測試，**這些還沒有在 9–13 試跑過**，開工前要重跑一次「步驟 0」的檢查。
 
 ## 結論
 
-- **可行，而且程式碼改動不大。** 已在拋棄式目錄從 8 一路升到 13，每一步都通過全部 108 個測試。扣除 `composer.lock`，共動到 30 個檔案，約 100 行新增、220 行刪除。
+- **可行，而且程式碼改動不大。** 已在拋棄式目錄從 8 一路升到 13，每一步都通過當時的全部 108 個測試。扣除 `composer.lock`，共動到 30 個檔案，約 100 行新增、220 行刪除。
 - **目標是 13，12 只是中繼。** 12 的安全更新到 2027-02-24，13 到 2028-03-17。
 - **建議分 7 個 PR，正式站部署 4 次**：準備工作、Laravel 9、Laravel 10 + Livewire 3、Laravel 13。
 - **9、10、11 都已停止安全更新**，不要在這些版本停太久。實測要到 12，`composer audit` 才會歸零。
@@ -48,7 +48,7 @@
 
 斜體是間接相依，不用寫進 `composer.json`。
 
-已決定移除 Sanctum、sitemap、PWA、Sail（2026-12-25）。下表只在確認後發現必須保留某個套件時參考，這些組合【實測】可解析，但沒有安裝或跑測試：
+sitemap 已移除，並已決定移除 Sanctum、PWA、Sail（2026-12-25）。下表只在確認後發現必須保留某個套件時參考，這些組合【實測】可解析，但沒有安裝或跑測試：
 
 | 套件 | 9 | 10 | 11 | 12 | 13 |
 |---|---|---|---|---|---|
@@ -87,15 +87,14 @@ sitemap 6.x 會經由 `spatie/image` 要求 `ext-exif`，而 `laradock-php-fpm` 
 grep -nE '"version": ".*dev' composer.lock
 ```
 
-### 0.2 移除沒有使用的套件【實測：移除後 108 個測試全過】
+### 0.2 移除沒有使用的套件【實測：移除後當時的 108 個測試全過】
 
-**已決定四個全部移除（2026-12-25）。** 等其他修正合併後，在 PR 1 執行。
+**已決定移除 Sanctum、PWA 套件、Sail（2026-12-25）**，在 PR 1 執行。原本同列的 `spatie/laravel-sitemap` 已在資安修正 PR 移除。
 
 | 套件 | 依據 | 一併處理 |
 |---|---|---|
 | `laravel/sanctum` | 沒有任何地方呼叫 `createToken()`，`EnsureFrontendRequestsAreStateful` 被註解，唯一用到的是骨架預設的 `GET /api/user` | `app/Models/User.php` 的 `HasApiTokens`、`routes/api.php` 的路由、`config/sanctum.php` |
 | `ladumor/laravel-pwa` | 只提供 `laravel-pwa:publish` 指令；網站用的 `public/sw.js`、`manifest.json`、`offline.html` 都是已提交的靜態檔 | `config/app.php` 第 164、233 行的 provider 與 alias |
-| `spatie/laravel-sitemap` | 程式中沒有引用，`public/sitemap.xml` 是靜態檔 | `config/sitemap.php` |
 | `laravel/sail` | 開發環境用 laradock | 無 |
 
 - **Sanctum 移除前的檢查**：先在正式站確認 `personal_access_tokens` 是空的，並確認沒有外部程式使用 `/api/user`。資料表與 migration 先留著，日後再另外清除。
@@ -118,7 +117,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 
 ### 0.4 測試先改成新舊 PHPUnit 通用
 
-`ImageUploadTest` 的 `dangerousFiles`、`LivewireAuthorizationTest` 的 `nonOfficers` 與 `nonAuthors` 改為 `public static function`。PHPUnit 11 起必須是 static，在 PHPUnit 9 也能運作【實測】。
+把 `@dataProvider` 用到、還不是 static 的方法都改為 `public static function`，分布在 `ImageUploadTest`、`LivewireAuthorizationTest`、`PersonalRentalTest`、`StateChangingRoutesTest`、`HtmlSanitizingTest`。PHPUnit 11 起必須是 static，在 PHPUnit 9 也能運作【實測】。
 
 **驗證**：全部測試通過；`migrate:fresh` 前後的結構相同；登入後 PWA 與首頁正常。
 **回復**：還原該 PR，重新 `composer install`。沒有資料庫變更。
@@ -151,7 +150,7 @@ Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 �
 - 9、10：只認得 `tls`，搭配 465 連接埠時使用 SMTPS，否則是 STARTTLS。
 - 11 以後：看 `scheme`；沒設定時依連接埠判斷，465 用 SMTPS，其他用 SMTP + STARTTLS。
 
-正式站若是 587 + `tls` 或 465 + `ssl`，預期都能沿用，但仍要實寄確認。
+正式站的設定已確認屬於可沿用的組合（587 + `tls` 或 465 + `ssl`），但仍要實寄確認。
 
 **驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
 **回復**：見文末「回復方式」。佇列裡的信要先處理完。
@@ -184,8 +183,8 @@ protected function write(LogRecord $record): void
 ```
 
 - 平常瀏覽網站不會載入這個類別，所以**一般頁面測試全過也看不出問題**，第一次發生例外才會爆。
-- 測試安全網刻意沒有涵蓋 Discord（由其他 session 處理）。升級時必須有一個測試呼叫 `report(new \Exception())`。
-- 若其他 session 已改寫這個檔案，以合併後的版本為準，重點只有 `write()` 的參數型別。
+- `DiscordErrorReportTest` 的 `test_unreachable_discord_does_not_throw_or_leak_webhook` 會真的載入這個類別並回報例外，升級時會抓到這個問題。另一個測試用假的 logger，抓不到。
+- 這個檔案後來已改寫（只傳例外類別與位置、加上逾時與失敗處理），修改重點仍只有 `write()` 的參數型別。
 
 **`app/Models/Course.php`**
 
@@ -318,7 +317,7 @@ return [
 | 項目 | 檔案 | 改法 |
 |---|---|---|
 | CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`；舊名仍可用但已棄用 |
-| 測試資料來源 | 4 個測試檔 | `/** @dataProvider x */` 改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會有 9 個測試失敗【實測】 |
+| 測試資料來源 | 所有使用 `@dataProvider` 的測試檔 | `/** @dataProvider x */` 改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會失敗【實測】 |
 | Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，但會讓所有人重新登入 |
 | 快取 | `config/cache.php` | 專案沒有自行使用 `Cache`，不受 `serializable_classes` 影響 |
 | Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 已明確設定，名稱不變 |
@@ -368,10 +367,9 @@ return [
 ### laradock
 
 - 本機的 `php-fpm` 與 `workspace` 都已是 PHP 8.4（`PHP_VERSION=8.4`），符合 13 要求的 8.3 以上，**本機不用再改 PHP**。
-- 正式站的 PHP 版本沒有確認過，必須先查。需要 8.3 以上；測試用的組合是 8.4，也建議用 8.4，因為 13 的部分開發相依（`spatie/laravel-ignition` 2.13）與 sitemap 8 要求 8.4。
+- 正式站的 PHP 版本已確認符合需求（2026-12-25）。13 需要 8.3 以上；測試用的組合是 8.4，也建議維持 8.4，因為目前的 `composer.lock` 與 13 的部分開發相依（`spatie/laravel-ignition` 2.13）要求 8.4。
 - 9 與 10 官方沒有宣告支援 PHP 8.4，會出現棄用訊息但測試全過【實測】。這是不在這兩版久留的另一個理由。
 - 若啟用 `php-worker` 容器，PHP 版本要與 `php-fpm` 一致，並安裝相同擴充。
-- 保留 sitemap 且停在 10 以下時，要設 `PHP_FPM_INSTALL_EXIF=true` 並重建映像；移除 sitemap 就不需要。
 - 現有 nginx 設定會把 `/livewire/livewire.min.js` 轉給 `index.php`，不用改。正式站若有靜態 `.js` 的規則要另外確認。
 
 ## 回復方式
@@ -397,7 +395,7 @@ return [
 | `tests/Feature/CourseMailTest.php` | 社課報名、信件內容、佇列、`CourseReminder::sendEmail()`、排程 |
 | `tests/Feature/LivewireListingTest.php` | 分頁、搜尋、篩選、評分表單 |
 
-沒有涵蓋：刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾（由其他 session 處理），以及樣板上的 `wire:model` 修飾詞與 JavaScript。
+刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾與圖片上傳，由同一個資安修正 PR 的其他測試涵蓋。仍沒有涵蓋：樣板上的 `wire:model` 修飾詞與 JavaScript。
 
 ## 盤點時發現的既有問題
 
@@ -414,13 +412,12 @@ return [
 
 ## 已決定
 
-- 2026-12-25：移除 Sanctum、PWA 套件、sitemap、Sail。執行前仍要確認沒有外部程式使用 `/api/user`。
+- 2026-12-25：移除 Sanctum、PWA 套件、Sail（sitemap 已移除）。執行前仍要確認沒有外部程式使用 `/api/user`。
 
 ## 需要決定的事項
 
 1. 是否接受 4 次部署，或合併成更少次？**建議 4 次**。
-2. 正式站的 PHP 版本與 SMTP 設定（連接埠、加密方式）是什麼？需要有權限的人確認。
-3. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
+2. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
 
 ## 參考資料
 
