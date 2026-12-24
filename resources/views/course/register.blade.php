@@ -49,8 +49,12 @@
                                     @if(Auth::user()->role > 0)
                                         <a class="bi bi-pencil-square"
                                            href="{{ route('course.edit', $course->id) }}"></a>
-                                        <a class="bi bi-trash" onclick="return confirmDeleteCourse();"
-                                           href="{{ route('course.destroy', $course->id) }}"></a>
+                                        <a class="bi bi-trash" href="#"
+                                           onclick="event.preventDefault(); if (confirmDeleteCourse()) this.nextElementSibling.submit();"></a>
+                                        <form action="{{ route('course.destroy', $course->id) }}" method="POST" class="d-none">
+                                            @csrf
+                                            @method('DELETE')
+                                        </form>
                                         <a class="bi bi-info-circle"
                                            href="{{ route('course.showAllRecords', $course->id) }}"></a>
                                     @endif
@@ -61,7 +65,7 @@
                             <h3>地點： {{ $course->location }}</h3>
                             @if( $course->description )
                                 <h3>簡介：</h3>
-                                <div class="course-desc">{!! $course->description !!}</div>
+                                <div class="course-desc">{!! \App\Utils\HtmlSanitizer::clean($course->description) !!}</div>
                             @endif
                             @if( !$course->users->contains(Auth::user()) )
                                 <div class="row justify-content-center py-4">

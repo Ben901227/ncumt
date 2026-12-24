@@ -9,7 +9,9 @@ use App\Models\RentalEquipment;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -66,11 +68,36 @@ class PersonalRental extends Component
     /** @noinspection PhpMissingReturnTypeInspection */
     public function confirmRental()
     {
-        $rentalEquipmentIdList = array_keys($this->rentalEquipmentMap);
-        Equipment::whereIn('id', $rentalEquipmentIdList)
-            ->update(['status' => EquipmentStatus::BORROWED->value]);
-        $rentalId = $this->newRental();
-        $this->newRentalEquipmentList($rentalId, $rentalEquipmentIdList);
+        // 清單與金額都存在前端、可被竄改，只取裝備 ID，其餘以資料庫為準
+        $equipmentIds = array_keys($this->rentalEquipmentMap);
+
+        if (empty($equipmentIds)) {
+            session()->flash('error', '租借清單是空的，請先加入裝備！');
+            return;
+        }
+
+        $isRented = DB::transaction(function () use ($equipmentIds) {
+            // 鎖定裝備，避免兩人同時租到同一件
+            $equipments = Equipment::whereIn('id', $equipmentIds)->orderBy('id')->lockForUpdate()->get();
+            $available = $equipments->where('status', EquipmentStatus::NOT_BORROWED->value);
+
+            if ($available->count() !== count($equipmentIds)) {
+                $this->setRentalList($available);
+                return false;
+            }
+
+            Equipment::whereIn('id', $available->modelKeys())
+                ->update(['status' => EquipmentStatus::BORROWED->value]);
+            $this->newRentalEquipmentList($this->newRental($this->totalPrice($available)), $available->modelKeys());
+
+            return true;
+        });
+
+        if (!$isRented) {
+            session()->flash('error', '部分裝備已無法租借，已從清單移除，請確認後再送出！');
+            return;
+        }
+
         $this->reset();
 
         return redirect()->route('rental.personalRentalRecord')->with('status','租借成功，請確認租借資訊');
@@ -83,11 +110,11 @@ class PersonalRental extends Component
         return view('livewire.equipment.personal-rental', ['equipments' => $equipments]);
     }
 
-    private function newRental(): int
+    private function newRental(int $amount): int
     {
         $rental = new Rental();
         $rental->user_id = Auth::user()->id;
-        $rental->rental_amount = $this->rentalAmount;
+        $rental->rental_amount = $amount;
         $rental->rental_date = date('Y-m-d');
         $rental->save();
         return $rental->id;
@@ -103,13 +130,20 @@ class PersonalRental extends Component
         }
     }
 
-    /**
-     * 重置金額
-     */
-    private function resetData(): void
+    private function totalPrice(Collection $equipments): int
     {
-        $this->rentalEquipmentMap = [];
-        $this->rentalAmount = 0;
+        return $equipments->sum(fn (Equipment $equipment) => $equipment->getPrice());
+    }
+
+    /**
+     * 以資料庫的裝備重建租借清單與金額
+     */
+    private function setRentalList(Collection $equipments): void
+    {
+        $this->rentalEquipmentMap = $equipments->mapWithKeys(fn (Equipment $equipment) => [
+            $equipment->id => ['equipment' => $equipment, 'price' => $equipment->getPrice()],
+        ])->all();
+        $this->rentalAmount = $this->totalPrice($equipments);
     }
 
     /**

@@ -101,7 +101,7 @@
                 </div>
                 <div class="my-3">
                     <div class="result-message">
-                        {!! $resultMessage !!}
+                        {!! nl2br(e($resultMessage)) !!}
                     </div>
                 </div>
                 <div class="row">

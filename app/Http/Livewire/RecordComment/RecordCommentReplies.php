@@ -41,8 +41,21 @@ class RecordCommentReplies extends Component
         }
     }
 
+    /**
+     * 取得回覆並確認為本人所寫，Livewire 方法可被任何人直接呼叫，不能只靠畫面隱藏按鈕
+     */
+    private function findOwnReply($recordCommentReplyId): RecordCommentReply
+    {
+        $recordCommentReply = RecordCommentReply::findOrFail($recordCommentReplyId);
+        abort_unless(Auth::check() && (int) $recordCommentReply->user_id === Auth::id(), 403);
+
+        return $recordCommentReply;
+    }
+
     public function createRecordCommentReply()
     {
+        abort_unless(Auth::check(), 403);
+
         $this->validate([
             'content' => 'required|max:200',
         ], [
@@ -73,9 +86,9 @@ class RecordCommentReplies extends Component
 
     public function editRecordCommentReply($recordCommentReplyId)
     {
+        $recordCommentReply = $this->findOwnReply($recordCommentReplyId);
         $this->successMessage = null;
         $this->selectedRecordCommentReplyId = $recordCommentReplyId;
-        $recordCommentReply = RecordCommentReply::findOrFail($recordCommentReplyId);
         $this->editContent = $recordCommentReply->content;
     }
 
@@ -88,7 +101,7 @@ class RecordCommentReplies extends Component
             'editContent.max' => '回覆內容不能超過 200 字。',
         ]);
 
-        $recordCommentReply = RecordCommentReply::findOrFail($recordCommentReplyId);
+        $recordCommentReply = $this->findOwnReply($recordCommentReplyId);
         $recordCommentReply->content = $this->editContent;
         $recordCommentReply->update();
         $this->selectedRecordCommentReplyId = null;
@@ -101,7 +114,7 @@ class RecordCommentReplies extends Component
 
     public function deleteRecordCommentReply($recordCommentReplyId)
     {
-        $recordCommentReply = RecordCommentReply::findOrFail($recordCommentReplyId);
+        $recordCommentReply = $this->findOwnReply($recordCommentReplyId);
         $recordCommentReply->delete();
 
         $this->recordCommentReplies = $this->recordCommentReplies->except($recordCommentReplyId);

@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class RentalController extends Controller
 {
@@ -35,15 +36,27 @@ class RentalController extends Controller
 
     public function returnRental($rental_id): RedirectResponse
     {
-        $rental = Rental::findOrFail($rental_id);
-        $rental->actual_return_date = Carbon::now()->toDateString();
-        $rental->update();
-        foreach($rental->rentalEquipment as $rentalEquipment) {
-            $rentalEquipment->equipment->status = 0;
-            $rentalEquipment->equipment->update();
-        }
+        $status = DB::transaction(function () use ($rental_id) {
+            // 先鎖定紀錄再檢查，同時送出的歸還請求才會依序處理
+            $rental = Rental::lockForUpdate()->findOrFail($rental_id);
+            abort_unless((int) $rental->user_id === Auth::id(), 403);
 
-        return redirect()->back()->with('status','裝備歸還成功');
+            // 已歸還的紀錄不可重複歸還，否則會把已被下一位借走的裝備改回可借
+            if ($rental->actual_return_date) {
+                return '此筆租借已歸還';
+            }
+
+            $rental->actual_return_date = Carbon::now()->toDateString();
+            $rental->update();
+            foreach($rental->rentalEquipment as $rentalEquipment) {
+                $rentalEquipment->equipment->status = 0;
+                $rentalEquipment->equipment->update();
+            }
+
+            return '裝備歸還成功';
+        });
+
+        return redirect()->back()->with('status', $status);
     }
     /**
      * Show the form for creating a new resource.

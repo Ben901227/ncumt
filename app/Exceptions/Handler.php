@@ -45,15 +45,29 @@ class Handler extends ExceptionHandler
     {
         parent::report($e);
 
-        // 將錯誤記錄到 Discord
+        // 將錯誤記錄到 Discord。只傳類型與位置，錯誤訊息可能含個資（例如 SQL 的實際值），完整內容看 laravel.log
         if ($this->shouldReport($e)) {
-            Log::channel('discord')->error($e->getMessage(), [
+            Log::channel('discord')->error(get_class($e), [
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
                 'code' => $e->getCode(),
-                'prev' => $e->getPrevious(),
+                'app_frame' => $this->appFrame($e),
             ]);
         }
+    }
+
+    /**
+     * 最接近錯誤的專案程式位置，資料庫錯誤的 file/line 會落在 vendor 內
+     */
+    private function appFrame(Throwable $e): ?string
+    {
+        foreach ($e->getTrace() as $frame) {
+            if (isset($frame['file']) && str_starts_with($frame['file'], app_path())) {
+                return $frame['file'] . ':' . $frame['line'];
+            }
+        }
+
+        return null;
     }
 
 }

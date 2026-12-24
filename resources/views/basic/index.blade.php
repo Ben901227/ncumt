@@ -119,7 +119,7 @@
                                                         aria-label="Close"></button>
                                             </div>
                                             <div class="modal-body">
-                                                {!!  $post->content !!}
+                                                {!! \App\Utils\HtmlSanitizer::clean($post->content) !!}
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -197,11 +197,11 @@
                 theme: true,
                 eventClick: function (event) {
 
-                    $('#calendarEventTitle').html(event.title);
+                    $('#calendarEventTitle').text(event.title);
                     $('#calendarEventStart').html(moment(event.start).locale('zh-Tw').format('LLLL'));
                     $('#calendarEventEnd').html(moment(event.end).locale('zh-Tw').format('LLLL'));
                     $('#calendarEvent').modal('toggle');
-                    document.getElementById("editEvent").addEventListener("click", function () {
+                    document.getElementById("editEvent")?.addEventListener("click", function () {
                         console.log(event.id);
                         var url = '{{ route("calendar.edit", ":id") }}';
                         url = url.replace(':id', event.id);

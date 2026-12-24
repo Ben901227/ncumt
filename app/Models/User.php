@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -34,6 +35,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'personal_id',
     ];
 
     /**
@@ -43,7 +45,16 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'personal_id' => 'encrypted',
     ];
+
+    /**
+     * 是否為幹部（與 checkRole middleware 的條件相同）
+     */
+    public function isOfficer(): bool
+    {
+        return (int) $this->role > Role::MEMBER->value;
+    }
 
     public function isValidIdentifiers(array $studentIds): bool
     {

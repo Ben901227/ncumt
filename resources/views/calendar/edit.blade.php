@@ -47,9 +47,13 @@
               <div class="row">
                 <div class="text-center">
                   <button type="submit">更新活動</button>
-                  <button type="button" onclick="window.location='{{ route('calendar.delete', $event->id) }}'">刪除活動</button>
+                  <button type="button" onclick="document.getElementById('deleteEventForm').submit()">刪除活動</button>
                 </div>
               </div>
+            </form>
+            <form action="{{ route('calendar.delete', $event->id) }}" method="POST" id="deleteEventForm" class="d-none">
+              @csrf
+              @method('DELETE')
             </form>
           </div>
         </div> 

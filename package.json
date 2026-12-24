@@ -10,20 +10,13 @@
         "production": "mix --production"
     },
     "devDependencies": {
-        "@ckeditor/ckeditor5-build-classic": "^38.0.1",
-        "axios": "^0.21",
+        "axios": "^1.23.0",
         "laravel-mix": "^6.0.6",
         "lodash": "^4.17.19",
-        "postcss": "^8.1.14"
+        "postcss": "^8.1.14",
+        "webpack": "~5.105.4"
     },
     "dependencies": {
-        "@ckeditor/ckeditor5-image": "^38.0.1",
-        "@fullcalendar/core": "^6.1.7",
-        "@fullcalendar/daygrid": "^6.1.7",
-        "@fullcalendar/list": "^6.1.7",
-        "@fullcalendar/timegrid": "^6.1.7",
-        "@toast-ui/editor": "^3.2.2",
-        "fullcalendar": "^6.1.7",
         "ol": "^7.4.0"
     }
 }

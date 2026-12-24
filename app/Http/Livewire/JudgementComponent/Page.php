@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\JudgementComponent;
 
 use App\Models\Judgement;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -69,6 +70,9 @@ class Page extends Component
 
     public function deleteJudgement($id)
     {
+        // 此頁為公開頁面，Livewire 方法可被任何人直接呼叫
+        abort_unless(Auth::user()?->isOfficer(), 403);
+
         Judgement::findOrFail($id)->delete();
         session()->flash('status', '評分紀錄刪除成功！');
         $currentPage = $this->page;

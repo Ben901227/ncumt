@@ -41,7 +41,7 @@
                                 <div class="form-group">
                                     <label for="category" class="form-label">路線類別</label>
                                     <select id="category" name="category" class="form-select" required>
-                                        @if(old('category'))
+                                        @if(old('category') !== null)
                                             <option value="0" {{ old('category') == 0 ? 'selected' : '' }}>中級山
                                             </option>
                                             <option value="1" {{ old('category') == 1 ? 'selected' : '' }}>高山</option>
@@ -90,7 +90,7 @@
                                         @enderror
                                     </div>
                                     <textarea class="form-control" id="CKeditor"
-                                              name="CKeditor">{!! old('CKeditor') !!}</textarea>
+                                              name="CKeditor">{{ old('CKeditor') }}</textarea>
                                 </div>
                                 <div class="row">
                                     <div class="text-center">
