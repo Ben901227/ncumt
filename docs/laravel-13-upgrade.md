@@ -1,0 +1,430 @@
+# Laravel 8 → 13 升級計畫
+
+撰寫日期：2026-12-25。基準：`fix/authorization-holes`（0a200dc）。其他修正合併後，開工前要重跑一次「步驟 0」的檢查。
+
+## 結論
+
+- **可行，而且程式碼改動不大。** 已在拋棄式目錄從 8 一路升到 13，每一步都通過全部 108 個測試。扣除 `composer.lock`，共動到 30 個檔案，約 100 行新增、220 行刪除。
+- **目標是 13，12 只是中繼。** 12 的安全更新到 2027-02-24，13 到 2028-03-17。
+- **建議分 7 個 PR，正式站部署 4 次**：準備工作、Laravel 9、Laravel 10 + Livewire 3、Laravel 13。
+- **9、10、11 都已停止安全更新**，不要在這些版本停太久。實測要到 12，`composer audit` 才會歸零。
+
+### 最大的三個風險
+
+| 風險 | 發生在 | 後果 | 對策 |
+|---|---|---|---|
+| Discord logger 與 Monolog 3 不相容 | 10 | 任何例外被回報時，PHP 直接 Fatal error，無法 try/catch，原本的錯誤也看不到 | 與升到 10 放同一個 PR 改寫，並補一個回報例外的測試 |
+| `->change()` 不再保留原本的 `nullable` | 11 | **新建的資料庫**（測試、新環境）無法新增租借紀錄；既有正式資料庫不受影響 | 步驟 0 先補 3 個 migration，在 Laravel 8 就能合併 |
+| 寄信底層從 SwiftMailer 換成 Symfony Mailer | 9 | 測試只驗到 array transport，真正的 SMTP 連線沒測過 | 部署 9 之後立刻實寄一封報名信 |
+
+## 怎麼看這份文件的證據
+
+- **【實測】**：在拋棄式目錄用 PHP 8.4.26、Composer 2.10.3、MySQL 8.0 跑過。
+- **【文件】**：依官方升級指南或套件原始碼推論，沒有實際執行。
+
+沒有測到的範圍：正式站環境、真實 SMTP、Portal 登入、Discord webhook 實際送達、真實佇列 worker、正式資料量。
+
+## 各步驟版本（【實測】可安裝且測試全過）
+
+套件採步驟 0 精簡後的組合。版本是 2026-12-25 解析的結果，開工時小版號可能更新。
+
+| 套件 | 現在 | 9 | 10 | 10 + LW3 | 11 | 12 | 13 |
+|---|---|---|---|---|---|---|---|
+| laravel/framework | 8.83.29 | 9.52.24 | 10.50.5 | 10.50.5 | 11.57.2 | 12.78.0 | 13.49.0 |
+| livewire/livewire | 2.12.8 | 2.12.8 | 2.12.8 | **3.8.15** | 3.8.15 | 3.8.15 | 3.8.15 |
+| laravel/socialite | 5.31.0 | 5.31.0 | 5.31.0 | 5.31.0 | 5.31.0 | 5.33.0 | 5.33.0 |
+| laravel/tinker | 2.11.1 | 2.11.1 | 2.11.1 | 2.11.1 | 2.11.1 | 2.11.1 | **3.2.0** |
+| spatie/laravel-image-optimizer | 1.8.3 | 1.8.3 | 1.8.3 | 1.8.3 | 1.8.3 | 1.8.3 | 1.8.3 |
+| doctrine/dbal | 3.10.6 | 3.10.7 | 3.10.7 | 3.10.7 | **移除** | – | – |
+| fruitcake/laravel-cors | 2.2.0 | **移除** | – | – | – | – | – |
+| Ignition | facade 2.17.7 | spatie 1.7.2 | 2.9.1 | 2.9.1 | 2.12.1 | 2.12.1 | 2.13.0 |
+| nunomaduro/collision | 5.11.0 | 6.4.0 | 7.12.0 | 7.12.0 | 8.10.0 | 8.10.0 | 8.10.0 |
+| phpunit/phpunit | 9.6.38 | 9.6.39 | 10.5.67 | 10.5.67 | 11.5.58 | 11.5.58 | 12.5.50 |
+| *monolog* | 2.11.1 | 2.11.1 | **3.14.0** | 3.14.0 | 3.14.0 | 3.14.0 | 3.14.0 |
+| *carbon* | 2.73.0 | 2.73.0 | 2.73.0 | 2.73.0 | **3.16.1** | 3.16.1 | 3.16.1 |
+| *flysystem* | 1.1.10 | **3.36.0** | 3.36.0 | 3.36.0 | 3.36.0 | 3.36.0 | 3.36.0 |
+| *郵件* | Swift 6.3.0 | **Symfony 6.4.53** | 6.4.53 | 6.4.53 | 7.4.27 | 7.4.27 | 8.2.2 |
+| `composer audit` 公告數 | 111（精簡後 101） | 40 | 38 | 未量測 | 35 | **0** | **0** |
+
+斜體是間接相依，不用寫進 `composer.json`。
+
+已決定移除 Sanctum、sitemap、PWA、Sail（2026-12-25）。下表只在確認後發現必須保留某個套件時參考，這些組合【實測】可解析，但沒有安裝或跑測試：
+
+| 套件 | 9 | 10 | 11 | 12 | 13 |
+|---|---|---|---|---|---|
+| laravel/sanctum | 2.15.1 | 3.3.3 | 4.4.0 | 4.5.0 | 4.5.0 |
+| spatie/laravel-sitemap | 6.4.0 | 6.4.0 | 7.4.0 | 7.4.0 | 8.2.2（需 PHP 8.4） |
+| ladumor/laravel-pwa | 0.0.4 | 0.0.4 | 0.0.4 | 0.0.4 | 0.0.4 |
+| laravel/sail | 1.70.0 | 1.70.0 | 1.70.0 | 1.72.0 | 1.72.0 |
+
+sitemap 6.x 會經由 `spatie/image` 要求 `ext-exif`，而 `laradock-php-fpm` 映像沒有這個擴充（workspace 有）。
+
+---
+
+## 步驟 0：準備工作（仍在 Laravel 8）
+
+這一步對使用者沒有可見變化，可以先合併。
+
+### 0.1 先處理 Composer 會裝到開發版的陷阱【實測】
+
+直接執行 `composer update`，Laravel 會變成 `8.x-dev`，不是正式版。原因是兩件事湊在一起：
+
+1. 新版 Composer 會排除有安全公告的正式版。
+2. `composer.json` 的 `minimum-stability` 是 `dev`，於是改選沒被公告標記的開發分支。
+
+改法：
+
+```json
+"require": { "ncucc/portal-oauth2-provider": "@dev" },
+"minimum-stability": "stable",
+"config": { "audit": { "block-insecure": false } }
+```
+
+- `block-insecure: false` 只為了能裝上 9、10、11，**到 12 就要移除**。12、13 開著封鎖也能安裝。
+- 每一步都檢查 `composer.lock`，除了 `ncucc/portal-oauth2-provider` 的 `dev-main`，不該有其他 `dev`。
+
+```bash
+grep -nE '"version": ".*dev' composer.lock
+```
+
+### 0.2 移除沒有使用的套件【實測：移除後 108 個測試全過】
+
+**已決定四個全部移除（2026-12-25）。** 等其他修正合併後，在 PR 1 執行。
+
+| 套件 | 依據 | 一併處理 |
+|---|---|---|
+| `laravel/sanctum` | 沒有任何地方呼叫 `createToken()`，`EnsureFrontendRequestsAreStateful` 被註解，唯一用到的是骨架預設的 `GET /api/user` | `app/Models/User.php` 的 `HasApiTokens`、`routes/api.php` 的路由、`config/sanctum.php` |
+| `ladumor/laravel-pwa` | 只提供 `laravel-pwa:publish` 指令；網站用的 `public/sw.js`、`manifest.json`、`offline.html` 都是已提交的靜態檔 | `config/app.php` 第 164、233 行的 provider 與 alias |
+| `spatie/laravel-sitemap` | 程式中沒有引用，`public/sitemap.xml` 是靜態檔 | `config/sitemap.php` |
+| `laravel/sail` | 開發環境用 laradock | 無 |
+
+- **Sanctum 移除前的檢查**：先在正式站確認 `personal_access_tokens` 是空的，並確認沒有外部程式使用 `/api/user`。資料表與 migration 先留著，日後再另外清除。
+- 移除 PWA 套件不影響「安裝到桌面」與離線頁。
+
+### 0.3 補齊 3 個 migration 的欄位屬性【實測】
+
+Laravel 11 起，`->change()` 沒寫到的屬性會被拿掉。比對 8 與 11 建出的完整結構，只有 5 個欄位不同：
+
+| 檔案 | 改法 | 不改的後果 |
+|---|---|---|
+| `2024_07_07_181850_add_comments_to_rentals_table.php` 第 19–21 行 | `rental_date`、`return_date`、`actual_return_date` 加 `->nullable()` | 三欄變成 `NOT NULL`，**新增租借失敗** |
+| `2024_09_07_213633_add_start_date_and_end_date_to_courses_table.php` 第 17 行 | `date` 加 `->comment('社課日期')` | 只掉欄位註解 |
+| `2024_09_11_224902_modify_name_en_nullable_in_users_table.php` 第 17 行 | `name_en` 加 `->comment('英文名字')` | 只掉欄位註解 |
+
+- 修改後，Laravel 8、11、12、13 建出的結構都與原本相同（忽略 `mysqldump` 對相同字元集的不同寫法）。
+- 正式站已執行過這些 migration，不會重跑，因此沒有資料風險。
+- 使用 `->change()` 的 migration 約 20 個，其餘都已在 `change()` 時寫齊屬性。不需要 `schema:dump`。
+- 沒有使用 `float`、`double` 或 `unsignedDecimal` 系列，不受 11 的浮點型別變更影響。
+
+### 0.4 測試先改成新舊 PHPUnit 通用
+
+`ImageUploadTest` 的 `dangerousFiles`、`LivewireAuthorizationTest` 的 `nonOfficers` 與 `nonAuthors` 改為 `public static function`。PHPUnit 11 起必須是 static，在 PHPUnit 9 也能運作【實測】。
+
+**驗證**：全部測試通過；`migrate:fresh` 前後的結構相同；登入後 PWA 與首頁正常。
+**回復**：還原該 PR，重新 `composer install`。沒有資料庫變更。
+
+---
+
+## 步驟 1：Laravel 9
+
+### composer
+
+- `laravel/framework: ^9.52`
+- 移除 `fruitcake/laravel-cors`、`facade/ignition`
+- 開發相依：`spatie/laravel-ignition: ^1.7`、`nunomaduro/collision: ^6.4`
+
+### 程式修改
+
+| 項目 | 檔案 | 改法 | 證據 |
+|---|---|---|---|
+| CORS | `app/Http/Kernel.php` | `\Fruitcake\Cors\HandleCors` 改為 `\Illuminate\Http\Middleware\HandleCors`。`config/cors.php` 不用改 | 實測 |
+| Symfony Mailer | `config/mail.php` | 刪除 smtp 的 `auth_mode`（不再使用）。三個 Mailable 都沒有 `withSwiftMessage`，不用改 | 測試通過；SMTP 為文件 |
+| Flysystem 3 | `config/filesystems.php`、`.env` | 專案沒有使用 `Storage`，上傳走 `public_path()` 與 `File`，沒有必改項目。可把 `FILESYSTEM_DRIVER` 改名 `FILESYSTEM_DISK`，設定檔與 `.env` 要一起改 | 搜尋程式碼 |
+| TrustProxies | `app/Http/Middleware/TrustProxies.php` | 已是新寫法，不用改 | 檢視程式碼 |
+
+唯一**必要**的程式修改是 CORS 那一行。
+
+### SMTP 加密設定
+
+各版讀取 `MAIL_ENCRYPTION` 的方式不同【文件：框架原始碼】：
+
+- 9、10：只認得 `tls`，搭配 465 連接埠時使用 SMTPS，否則是 STARTTLS。
+- 11 以後：看 `scheme`；沒設定時依連接埠判斷，465 用 SMTPS，其他用 SMTP + STARTTLS。
+
+正式站若是 587 + `tls` 或 465 + `ssl`，預期都能沿用，但仍要實寄確認。
+
+**驗證**：全部測試；部署後用測試帳號報名社課，確認收到信，且寄件人、中文主旨、內文正常。
+**回復**：見文末「回復方式」。佇列裡的信要先處理完。
+
+---
+
+## 步驟 2：Laravel 10（Livewire 仍是 2）
+
+### composer
+
+- `laravel/framework: ^10.50`
+- 開發相依：`spatie/laravel-ignition: ^2.0`、`nunomaduro/collision: ^7.12`、`phpunit/phpunit: ^10.5`
+
+### 程式修改
+
+**`app/Logging/DiscordLogger.php`（必改）**【實測：不改會 Fatal error，改後能正常回報例外】
+
+```php
+use Monolog\Level;
+use Monolog\Logger;
+use Monolog\LogRecord;
+
+public function __construct($webhookUrl, int|string|Level $level = Level::Error, bool $bubble = true)
+
+protected function write(LogRecord $record): void
+{
+    // $record['message'] → $record->message
+    // $record['context'] → $record->context
+}
+```
+
+- 平常瀏覽網站不會載入這個類別，所以**一般頁面測試全過也看不出問題**，第一次發生例外才會爆。
+- 測試安全網刻意沒有涵蓋 Discord（由其他 session 處理）。升級時必須有一個測試呼叫 `report(new \Exception())`。
+- 若其他 session 已改寫這個檔案，以合併後的版本為準，重點只有 `write()` 的參數型別。
+
+**`app/Models/Course.php`**
+
+```php
+protected $casts = [
+    'start_date' => 'datetime',
+    'end_date' => 'datetime',
+];
+```
+
+`$dates` 在 10 會被**默默忽略**，欄位變回字串。目前不改也不會壞，因為 `DateFormatter::formatRange()` 接受字串，編輯頁顯示的值也相同【實測】。仍應修改，避免日後直接呼叫日期方法時出錯。這項在 Laravel 8 就能先改。
+
+**其他**
+
+| 檔案 | 改法 | 必要性 |
+|---|---|---|
+| `tests/Feature/ImageUploadTest.php` | `$this->app->instance('path.public', ...)` 改為 `$this->app->usePublicPath(...)`；不改會有 4 個測試失敗，且檔案會寫進真的 `public/` | 必要 |
+| `phpunit.xml` | 執行 `vendor/bin/phpunit --migrate-configuration` | 建議 |
+| `.gitignore` | 加入 `.phpunit.cache` | 建議 |
+| `app/Providers/AuthServiceProvider.php` | 可刪除 `registerPolicies()` | 選擇性 |
+| `app/Http/Kernel.php` | `$routeMiddleware` 可改名 `$middlewareAliases` | 選擇性 |
+
+**驗證**：全部測試；`report()` 測試；在測試站觸發一次例外，確認 Discord 收到訊息。
+**回復**：可單獨還原成 9，不影響資料庫。
+
+---
+
+## 步驟 3：Livewire 3（仍在 Laravel 10）
+
+Livewire 2 最高支援 Laravel 10，Livewire 3 最低要求 10，因此只能在這裡切換。建議獨立成一個 PR，但與步驟 2 一起部署。
+
+### composer 與設定
+
+`livewire/livewire: ^3.8`，並新增 `config/livewire.php`：
+
+```php
+return [
+    'class_namespace' => 'App\\Http\\Livewire',
+    'view_path' => resource_path('views/livewire'),
+    'pagination_theme' => 'bootstrap',
+];
+```
+
+保留 `App\Http\Livewire` 可以不搬檔案，也不會和其他分支衝突。沒有這個設定時，元件會回報找不到【實測】。
+
+### 8 個元件的修改
+
+類別在 `app/Http/Livewire/`，樣板在 `resources/views/livewire/`。
+
+| 元件 | 類別 | 樣板 |
+|---|---|---|
+| `CourseVideo/Page` | `dispatchBrowserEvent('scroll-to-top')` → `dispatch('scroll-to-top')` | 不用改 |
+| `RecordComponent/Page` | 同上 | 不用改 |
+| `Equipment/PersonalRental` | 同上 | 不用改 |
+| `JudgementComponent/Page` | `deleteJudgement()` 的 `$this->page` → `$this->getPage()` | `wire:model.lazy="searchTerm"` → `wire:model.change`；`wire:model="selectedLevel"` → `wire:model.live` |
+| `JudgementComponent/Form` | `emitTo('judgement-component.page', 'reloadJudgements')` → `dispatch('reloadJudgements')->to('judgement-component.page')` | 不用改。`wire:model` 變成按「開始評分」才一次送出，請求變少，結果相同 |
+| `RecordComment/RecordComments` | 刪除 `mount()` 裡未宣告的 `$this->newRecordCommentId = null` | 2 處 `wire:model.defer` → `wire:model` |
+| `RecordComment/RecordCommentReplies` | 不用改 | 3 處 `wire:model.defer` → `wire:model` |
+| `User/UserList` | 不用改；`userList.blade.php` 已把它註解掉，可考慮刪除 | 不用改 |
+
+- **最容易漏的是 `selectedLevel`。** 沒加 `.live` 時，選難度不會有反應，也不會報錯；而元件測試直接設定屬性，**測不出這個問題**。
+- 官方把 `.lazy` 對應到 `.blur`。這裡建議 `.change`，因為它保留按 Enter 就搜尋的行為【文件】。
+- `protected $listeners` 與 `$paginationTheme` 在 3 仍可用。
+- `basic/main.blade.php` 的 `@livewireStyles`、`@livewireScripts` 保留。專案沒有自行載入 Alpine，不會衝突。
+- `public/js/pageScroll.js` 不用改，事件仍會傳到 `document`【實測】。
+- 測試只要改 `LivewireListingTest` 的 `assertBrowserEvent()` 與 `assertReloadsJudgements()`，換成 `assertDispatched`、`assertDispatchedTo`。
+
+### 部署腳本
+
+`shell/build.sh` 移除 `php artisan livewire:discover`，Livewire 3 沒有這個指令。它在 `&&` 串接中失敗，後面的 `view:cache` 與 `route:cache` 都不會執行。
+
+**驗證**：全部測試，加上瀏覽器手動檢查：
+
+- [ ] 紀錄、社課影片換頁，畫面捲回頂端
+- [ ] 評分列表：選難度立即篩選、搜尋、清除、換頁
+- [ ] 評分表單：計算、儲存後列表更新、編輯
+- [ ] 評論與回覆：新增、編輯、刪除、展開
+- [ ] 裝備：切換分類、加入清單、移除、確認租借
+
+前兩項的換頁、篩選、搜尋，以及評分計算，已在 Laravel 13 + Livewire 3.8 的瀏覽器中確認【實測】。租借流程以暫時的元件測試確認過。需要登入的項目尚未用瀏覽器檢查。
+
+**回復**：還原此 PR 並清除 view 快取。
+
+---
+
+## 步驟 4：Laravel 11
+
+### composer
+
+- `laravel/framework: ^11.57`
+- 移除 `doctrine/dbal`。步驟 2、3 還不能移除，因為 Laravel 10 的 `->change()` 仍依賴它
+- 開發相依：`nunomaduro/collision: ^8.5`、`phpunit/phpunit: ^11.5`
+
+### 程式修改
+
+| 項目 | 結論 |
+|---|---|
+| 專案結構 | **不要**改成 11 的新骨架，官方也不建議。現有 `Kernel.php`、`Handler.php`、providers 到 13 都能用【實測】 |
+| `->change()` | 步驟 0.3 已處理；沒做的話，這一步會有 3 個租借測試失敗【實測】 |
+| Carbon 3 | 專案沒有使用 `diffIn*`，只有 `parse`、`format`、`now()->addDay()` 等，不用改 |
+| Sanctum | 若保留：升到 `^4.0`，並更新 `config/sanctum.php` 的 middleware 名稱 |
+| 密碼重新雜湊 | 使用 Portal 登入，不受影響 |
+
+**驗證**：全部測試；比對 `migrate:fresh` 後的結構與步驟 0 相同；確認課程提醒排程仍在 `schedule:list`。
+**回復**：沒有資料庫結構變更，還原程式碼即可。
+
+---
+
+## 步驟 5：Laravel 12
+
+- `laravel/framework: ^12.0`，其他限制不變。
+- **移除 `config.audit.block-insecure`**，恢復封鎖。
+- 不需要修改程式碼【實測】。
+- `mimes` 規則已明確列出圖片格式，不受 `image` 規則排除 SVG 影響。
+- `config/filesystems.php` 已定義 `local` 磁碟，路徑不會改成 `storage/app/private`。
+
+**驗證**：全部測試；`composer audit` 為 0。
+
+---
+
+## 步驟 6：Laravel 13
+
+### composer
+
+- `laravel/framework: ^13.0`、`laravel/tinker: ^3.0`
+- 開發相依：`phpunit/phpunit: ^12.5`
+
+### 程式修改
+
+| 項目 | 檔案 | 改法 |
+|---|---|---|
+| CSRF | `app/Http/Middleware/VerifyCsrfToken.php` | 父類別改為 `Illuminate\Foundation\Http\Middleware\PreventRequestForgery`；舊名仍可用但已棄用 |
+| 測試資料來源 | 4 個測試檔 | `/** @dataProvider x */` 改為 `#[DataProvider('x')]`；PHPUnit 12 不再讀註解，不改會有 9 個測試失敗【實測】 |
+| Session 序列化 | `config/session.php` | 沒設定就維持 `php`，不會登出使用者。改成 `json` 較安全，但會讓所有人重新登入 |
+| 快取 | `config/cache.php` | 專案沒有自行使用 `Cache`，不受 `serializable_classes` 影響 |
+| Cookie 與快取前綴 | `config/session.php`、`config/cache.php` | 已明確設定，名稱不變 |
+
+**驗證**：全部測試、步驟 3 的瀏覽器清單、Portal 登入登出、報名收信、Discord 告警、`composer audit`。
+
+**暫不處理**：Livewire 4、Guzzle 8、PHPUnit 13。都不是 Laravel 13 的必要條件。
+
+---
+
+## PR 與部署切點
+
+| PR | 內容 | 可單獨合併 | 正式站部署 |
+|---|---|---|---|
+| 1 | 步驟 0 | 是 | **第 1 次** |
+| 2 | Laravel 9 | 是 | **第 2 次**，觀察寄信幾天 |
+| 3 | Laravel 10 | 是 | 等 PR 4 |
+| 4 | Livewire 3 | 需要 PR 3 | **第 3 次**，驗證互動功能 |
+| 5 | Laravel 11 | 需要 PR 4 | 不單獨部署 |
+| 6 | Laravel 12 | 是 | 不單獨部署，除非 13 遇到阻礙 |
+| 7 | Laravel 13 | 是 | **第 4 次** |
+
+- 這樣切是把三種風險分開：寄信、前端互動、框架版本。出問題時容易判斷原因。
+- 若人力有限，可以把 PR 2–7 合成一次部署，但出錯時較難定位，不建議。
+- 若時程只夠到 12，2027-02-24 前仍要再升 13。
+- 開工前提：授權修正、個資與登入、GET 路由與租借、套件更新與 HTML 過濾都已合併。這些分支也會動到 `composer.json`、`DiscordLogger.php`、Livewire 元件與路由。
+
+## 部署注意事項
+
+每次部署依序執行：
+
+1. 備份資料庫、`.env` 與 `public/uploads`，記下目前的 commit。
+2. 開啟維護模式：`php artisan down`。
+3. **清空佇列**。報名信以序列化物件存在 `jobs` 資料表，跨大版本不保證能還原：
+   `php artisan queue:work --stop-when-empty --force`（維護模式下要加 `--force` 才會處理），再確認 `jobs` 是空的。暫停 cron，避免新的 worker 啟動。
+4. 更新程式碼，執行 `composer install --no-dev --optimize-autoloader`。**只用 `install`**，不要在正式站執行 `update`。
+5. **清除快取**：`php artisan optimize:clear`。實測升 Livewire 3 後沒清 view 快取，幾乎所有頁面都是 500。
+6. `php artisan migrate --force`。這次升級本身沒有新的 migration。
+7. `php artisan config:cache`、`route:cache`、`view:cache`。
+8. 重新啟動 PHP-FPM 讓 OPcache 失效，恢復 cron，`php artisan up`。
+9. 執行該步驟的驗證清單，觀察 `storage/logs`。
+
+`bootstrap/cache/packages.php` 若殘留已移除的套件，artisan 會無法啟動；刪除 `bootstrap/cache/*.php` 後重跑 `composer install`。【文件】
+
+升 Livewire 3 時，已開著舊頁面的使用者需要重新整理，建議在離峰時間部署。
+
+### laradock
+
+- 本機的 `php-fpm` 與 `workspace` 都已是 PHP 8.4（`PHP_VERSION=8.4`），符合 13 要求的 8.3 以上，**本機不用再改 PHP**。
+- 正式站的 PHP 版本沒有確認過，必須先查。需要 8.3 以上；測試用的組合是 8.4，也建議用 8.4，因為 13 的部分開發相依（`spatie/laravel-ignition` 2.13）與 sitemap 8 要求 8.4。
+- 9 與 10 官方沒有宣告支援 PHP 8.4，會出現棄用訊息但測試全過【實測】。這是不在這兩版久留的另一個理由。
+- 若啟用 `php-worker` 容器，PHP 版本要與 `php-fpm` 一致，並安裝相同擴充。
+- 保留 sitemap 且停在 10 以下時，要設 `PHP_FPM_INSTALL_EXIF=true` 並重建映像；移除 sitemap 就不需要。
+- 現有 nginx 設定會把 `/livewire/livewire.min.js` 轉給 `index.php`，不用改。正式站若有靜態 `.js` 的規則要另外確認。
+
+## 回復方式
+
+升級過程不改變資料庫結構，所以每一步都能只還原程式碼：
+
+1. `php artisan down`，停止 cron。
+2. 清空佇列。新版寫入的工作不要留給舊版執行。
+3. 切回部署前的 commit，刪除 `bootstrap/cache/*.php`，執行 `composer install --no-dev --optimize-autoloader`。
+4. `php artisan optimize:clear`，重新建立快取，重啟 PHP-FPM，`php artisan up`。
+
+- **不要用 `migrate:rollback` 回復。** 既有 migration 本來就無法完整 rollback（見下方第 6 項）。
+- 除非資料損毀，不需要還原資料庫備份；還原會遺失部署後的報名與租借。
+
+## 測試安全網
+
+這次新增 4 個檔案，共 50 個測試，在 Laravel 8 全部通過，也在試跑的每一版通過：
+
+| 檔案 | 涵蓋 |
+|---|---|
+| `tests/Feature/PublicPagesTest.php` | 所有公開頁面，有資料與沒資料兩種情況 |
+| `tests/Feature/OfficerContentTest.php` | 公告、行事曆、FAQ、社課、紀錄的新增與編輯 |
+| `tests/Feature/CourseMailTest.php` | 社課報名、信件內容、佇列、`CourseReminder::sendEmail()`、排程 |
+| `tests/Feature/LivewireListingTest.php` | 分頁、搜尋、篩選、評分表單 |
+
+沒有涵蓋：刪除、歸還、登出、租借確認、Portal 登入、Discord、HTML 過濾（由其他 session 處理），以及樣板上的 `wire:model` 修飾詞與 JavaScript。
+
+## 盤點時發現的既有問題
+
+都不是升級造成，這次沒有修正。1–6 已實際重現。
+
+1. **篩選後無法換頁**：`JudgementComponent/Page.php` 的 `render()` 只要有搜尋或篩選條件就呼叫 `resetPage()`，因此超過 10 筆時永遠停在第 1 頁。應只在條件改變時重設。
+2. **社課影片顯示的日期是今天**：`livewire/course-video/page.blade.php` 讀取舊欄位 `date`，新社課不再寫入，`Carbon::parse(null)` 就變成今天。應改用 `start_date`。
+3. **可以重複報名同一社課**：`CourseController::register()` 沒有檢查，資料表也沒有唯一限制，提醒信可能重複寄送。
+4. **網址帶不存在的編號會 500**：`/course/edit/{id}`、`/post/{id}/edit`、`/course/register/{id}`。報名那一個會先留下無效的報名紀錄才出錯。
+5. **兩個壞掉的路由**：`GET /post/{id}` 使用未定義的常數 `id`；`POST /record/imgur` 指向不存在的 `callImgurApi()`。
+6. **migration 無法完整 rollback**：`2023_05_22_204105_add_new_colume_to_courses_table.php` 的 `down()` 把 `date` 打成 `dete`。
+7. **評分結果可能與輸入不符**（檢視程式碼）：計算後再改欄位直接儲存，存的是舊分數。
+8. `MailController` 沒有路由，使用的 `mail.test` 樣板也不存在，可刪除。
+
+## 已決定
+
+- 2026-12-25：移除 Sanctum、PWA 套件、sitemap、Sail。執行前仍要確認沒有外部程式使用 `/api/user`。
+
+## 需要決定的事項
+
+1. 是否接受 4 次部署，或合併成更少次？**建議 4 次**。
+2. 正式站的 PHP 版本與 SMTP 設定（連接埠、加密方式）是什麼？需要有權限的人確認。
+3. 升 13 時 session 是否改用 `json`？**建議改**，代價是所有人重新登入一次。
+
+## 參考資料
+
+- 官方升級指南：[9](https://laravel.com/docs/9.x/upgrade)、[10](https://laravel.com/docs/10.x/upgrade)、[11](https://laravel.com/docs/11.x/upgrade)、[12](https://laravel.com/docs/12.x/upgrade)、[13](https://laravel.com/docs/13.x/upgrade)
+- [Laravel 支援期限](https://laravel.com/docs/13.x/releases#support-policy)
+- [Livewire 3 升級指南](https://livewire.laravel.com/docs/3.x/upgrading)
+- [Monolog 升級說明](https://github.com/Seldaek/monolog/blob/main/UPGRADE.md)
