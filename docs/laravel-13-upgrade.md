@@ -65,7 +65,7 @@ sitemap 6.x 會經由 `spatie/image` 要求 `ext-exif`，而 `laradock-php-fpm` 
 
 這一步對使用者沒有可見變化，可以先合併。
 
-**進度：0.1–0.4 已在分支 `chore/laravel-13-step-0-prep` 完成（2026-12-25）**，216 個測試通過，資料表結構不變。合併後等 Laravel 9 一起部署。
+**進度：已由 #118 合併（2026-12-25），尚未部署**，等 Laravel 9 一起上線。
 
 ### 0.1 先處理 Composer 會裝到開發版的陷阱【實測】
 
@@ -99,7 +99,7 @@ grep -nE '"version": ".*dev' composer.lock
 | `ladumor/laravel-pwa` | 只提供 `laravel-pwa:publish` 指令；網站用的 `public/sw.js`、`manifest.json`、`offline.html` 都是已提交的靜態檔 | `config/app.php` 第 164、233 行的 provider 與 alias |
 | `laravel/sail` | 開發環境用 laradock | 無 |
 
-- **Sanctum 移除前的檢查**：先在正式站確認 `personal_access_tokens` 是空的，並確認沒有外部程式使用 `/api/user`。資料表與 migration 先留著，日後再另外清除。
+- **Sanctum 移除前的檢查已完成（2026-12-25）**：正式站的 `personal_access_tokens` 是空的，近兩個月也沒有成功的 `/api/user` 請求。資料表與 migration 先留著，日後再另外清除。
 - 移除 PWA 套件不影響「安裝到桌面」與離線頁。
 
 ### 0.3 補齊 3 個 migration 的欄位屬性【實測】
@@ -339,8 +339,8 @@ return [
 
 | PR | 內容 | 可單獨合併 | 正式站部署 |
 |---|---|---|---|
-| 前置 | #117（已合併） | – | **先單獨部署**，見下方 |
-| 1 | 步驟 0 | 是 | 等 PR 2 |
+| 前置 | #117（已合併） | – | **已單獨部署（2026-12-25）**，待確認項目見下方 |
+| 1 | 步驟 0（#118，已合併） | 是 | 等 PR 2 |
 | 2 | Laravel 9 | 是 | **第 1 次**，觀察寄信幾天 |
 | 3 | Laravel 10 | 是 | 等 PR 4 |
 | 4 | Livewire 3 | 需要 PR 3 | **第 2 次**，驗證互動功能 |
@@ -351,9 +351,8 @@ return [
 - 這樣切是把三種風險分開：寄信、前端互動、框架版本。出問題時容易判斷原因。
 - 步驟 0 對使用者沒有可見變化，#117 又已先移除 sitemap 並更新套件，不值得單獨部署一次，所以併入第 1 次。
 - 不建議再合併成更少次，出錯時會較難定位。
-- **#117 要先部署**：它會加密既有的身分證字號、改變登入比對方式。先確認 Portal 登入、租借歸還、個人資料頁正常，再開始升級，才分得出問題來自哪一邊。
+- **#117 要先部署**：它會加密既有的身分證字號、改變登入比對方式。已於 2026-12-25 部署，公開頁面正常。**真實帳號的 Portal 登入、租借歸還、個人資料頁還沒有人確認**，確認前不要進行第 1 次升級部署，才分得出問題來自哪一邊。
 - 若時程只夠到 12，2027-02-24 前仍要再升 13。
-- 開工前提：#117 已合併（2026-12-25），程式面可以開工；正式站部署前，#117 要先上線並確認穩定。
 
 ## 部署注意事項
 
@@ -363,14 +362,17 @@ return [
 2. 開啟維護模式：`php artisan down`。
 3. **清空佇列**。報名信以序列化物件存在 `jobs` 資料表，跨大版本不保證能還原：
    `php artisan queue:work --stop-when-empty --force`（維護模式下要加 `--force` 才會處理），再確認 `jobs` 是空的。暫停 cron，避免新的 worker 啟動。
-4. 更新程式碼，執行 `composer install --no-dev --optimize-autoloader`。**只用 `install`**，不要在正式站執行 `update`。
-5. **清除快取**：`php artisan optimize:clear`。實測升 Livewire 3 後沒清 view 快取，幾乎所有頁面都是 500。
-6. `php artisan migrate --force`。這次升級本身沒有新的 migration；#117 的 2 個應在前置部署時就已執行。
-7. `php artisan config:cache`、`route:cache`、`view:cache`。
-8. 重新啟動 PHP-FPM 讓 OPcache 失效，恢復 cron，`php artisan up`。
-9. 執行該步驟的驗證清單，觀察 `storage/logs`。
+4. **更新程式碼之前，先清除舊快取**：`php artisan optimize:clear`，再刪除 `bootstrap/cache/*.php`。舊快取記著已移除的套件，更新後網站與 artisan 都無法啟動，連 `optimize:clear` 也不能執行【實測】。
+5. 更新程式碼，執行 `composer install --no-dev --optimize-autoloader`。**只用 `install`**，不要在正式站執行 `update`。
+6. 再執行一次 `php artisan optimize:clear`。實測升 Livewire 3 後沒清 view 快取，幾乎所有頁面都是 500。
+7. `php artisan migrate --force`。這次升級本身沒有新的 migration；#117 的 2 個已在前置部署時執行。
+8. `php artisan config:cache`、`route:cache`、`view:cache`。
+9. 重新啟動 PHP-FPM 讓 OPcache 失效，恢復 cron，`php artisan up`。
+10. 執行該步驟的驗證清單，觀察 `storage/logs`。
 
-`bootstrap/cache/packages.php` 若殘留已移除的套件，artisan 會無法啟動；刪除 `bootstrap/cache/*.php` 後重跑 `composer install`。【文件】
+若更新後才發現無法啟動，刪除 `bootstrap/cache/*.php` 再重跑 `composer install`。只跑 `composer install`（不加 `--no-scripts`）也會恢復，但它不清路由快取，舊路由會留著【實測】。
+
+執行 migration 的資料庫帳號不需要最高權限。以只有讀寫與 CREATE、ALTER、DROP、INDEX、REFERENCES 的帳號，在本機跑過完整的 `migrate:fresh`【實測】。
 
 升 Livewire 3 時，已開著舊頁面的使用者需要重新整理，建議在離峰時間部署。
 
@@ -388,7 +390,7 @@ return [
 
 1. `php artisan down`，停止 cron。
 2. 清空佇列。新版寫入的工作不要留給舊版執行。
-3. 切回部署前的 commit，刪除 `bootstrap/cache/*.php`，執行 `composer install --no-dev --optimize-autoloader`。
+3. `php artisan optimize:clear` 並刪除 `bootstrap/cache/*.php`，再切回部署前的 commit，執行 `composer install --no-dev --optimize-autoloader`。
 4. `php artisan optimize:clear`，重新建立快取，重啟 PHP-FPM，`php artisan up`。
 
 - **最多退回含 #117 的版本。** 更早的程式不會解密，會把身分證字號的密文當成原值。
@@ -423,7 +425,7 @@ return [
 
 ## 已決定
 
-- 2026-12-25：移除 Sanctum、PWA 套件、Sail（sitemap 已移除）。執行前仍要確認沒有外部程式使用 `/api/user`。
+- 2026-12-25：移除 Sanctum、PWA 套件、Sail（sitemap 已移除）。已確認沒有外部程式使用 `/api/user`。
 - 2026-12-25：正式站分 3 次部署（步驟 0 + Laravel 9、Laravel 10 + Livewire 3、Laravel 11–13），#117 先單獨部署。
 
 ## 需要決定的事項
