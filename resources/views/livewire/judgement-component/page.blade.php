@@ -1,4 +1,7 @@
 <div>
+    @if (session('status'))
+        <h6 class="alert alert-success">{{ session('status') }}</h6>
+    @endif
     <!-- 搜尋和篩選器 -->
     <div class="filter-container mb-3 flex-row d-flex flex-wrap align-items-center">
         <!-- 路線名稱搜尋 -->
@@ -192,7 +195,7 @@
                                     <button type="button" class="bi bi-pencil-square"
                                             onclick="window.location='{{ route('judgement.edit', $judgement->id) }}'"></button>
                                     <button type="button" class="bi bi-trash"
-                                            onclick="confirmDelete('是否確定要刪除這則評分紀錄？')"
+                                            onclick="confirmDelete('是否確定要刪除這則評分紀錄？') && bootstrap.Modal.getInstance(this.closest('.modal')).hide()"
                                             wire:click="deleteJudgement({{ $judgement->id }})"></button>
                                 @endif
                             @endauth

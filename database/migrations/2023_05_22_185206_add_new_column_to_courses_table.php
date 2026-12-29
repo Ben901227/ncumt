@@ -32,8 +32,8 @@ class AddNewColumnToCoursesTable extends Migration
     {
         Schema::table('courses', function (Blueprint $table) {
             $table->dropColumn('title');
-            $table->dropColumn('VideoURL');
-            $table->string('pptURL');
+            $table->dropColumn('videoURL');
+            $table->dropColumn('pptURL');
             $table->dropColumn('image');
             $table->dropColumn('description');
         });

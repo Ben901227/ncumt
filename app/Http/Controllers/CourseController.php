@@ -10,6 +10,7 @@ use App\Traits\ImageTrait;
 use App\Traits\OfficerFormTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 
@@ -94,14 +95,28 @@ class CourseController extends Controller
 
     public function register($id) {
 
-        $course = Course::findOrFail($id);
-        $courseRecord = new CourseRecord();
+        $user = auth()->user();
 
-        $courseRecord->course_id = $course->id;
-        $courseRecord->user_id = auth()->user()->id;
-        $courseRecord->save();
+        // 鎖住社課，同時送出兩次時第二次會等第一次寫入後才檢查
+        [$course, $courseRecord] = DB::transaction(function () use ($id, $user) {
+            $course = Course::lockForUpdate()->findOrFail($id);
+            if (CourseRecord::where('course_id', $course->id)->where('user_id', $user->id)->exists()) {
+                return [$course, null];
+            }
 
-        $msg = auth()->user()->name . '「' . $course->title. '」' . '社課報名完成';
+            $courseRecord = new CourseRecord();
+            $courseRecord->course_id = $course->id;
+            $courseRecord->user_id = $user->id;
+            $courseRecord->save();
+
+            return [$course, $courseRecord];
+        });
+
+        if (is_null($courseRecord)) {
+            return redirect()->back()->with('status', "你已經報名過「{$course->title}」，不需要重複報名");
+        }
+
+        $msg = $user->name_zh . '「' . $course->title. '」' . '社課報名完成';
 
         Mail::to($courseRecord->user->email)
             ->later(now()->addSeconds(5), new CourseRegister($courseRecord));

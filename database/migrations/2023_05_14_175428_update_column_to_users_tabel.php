@@ -28,7 +28,7 @@ class UpdateColumnToUsersTabel extends Migration
     public function down()
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            $table->dropColumn(['identifier', 'remember_token']);
         });
     }
 }

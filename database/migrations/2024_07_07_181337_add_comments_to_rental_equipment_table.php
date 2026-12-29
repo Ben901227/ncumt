@@ -30,11 +30,10 @@ class AddCommentsToRentalEquipmentTable extends Migration
     public function down()
     {
         Schema::table('rental_equipment', function (Blueprint $table) {
+            $table->dropColumn(['create_user', 'modify_user']);
             $table->comment = null;
             $table->integer('equipment_id')->comment(null)->change();
             $table->integer('rental_id')->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();
         });
     }
 }

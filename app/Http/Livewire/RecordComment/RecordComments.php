@@ -22,9 +22,12 @@ class RecordComments extends Component
 
     public function mount($recordId)
     {
-        $this->recordComments = RecordComment::where('record_id', $recordId)
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $this->loadComments($recordId);
+    }
+
+    private function loadComments($recordId): void
+    {
+        $this->recordComments = RecordComment::where('record_id', $recordId)->orderBy('created_at', 'asc')->get();
     }
 
     public function render()
@@ -34,11 +37,21 @@ class RecordComments extends Component
 
     /**
      * 取得評論並確認為本人所寫，Livewire 方法可被任何人直接呼叫，不能只靠畫面隱藏按鈕
+     * 評論已在其他地方被刪除時回傳 null，並更新畫面
      */
-    private function findOwnComment($recordCommentId): RecordComment
+    private function findOwnComment($recordCommentId): ?RecordComment
     {
-        $recordComment = RecordComment::findOrFail($recordCommentId);
-        abort_unless(Auth::check() && (int) $recordComment->user_id === Auth::id(), 403);
+        abort_unless(Auth::check(), 403);
+        $recordComment = RecordComment::find($recordCommentId);
+        if (is_null($recordComment)) {
+            $this->successMessage = null;
+            $this->selectedRecordCommentId = null;
+            $this->loadComments($this->recordId);
+            $this->addError('content', '這則評論已經被刪除。');
+
+            return null;
+        }
+        abort_unless((int) $recordComment->user_id === Auth::id(), 403);
 
         return $recordComment;
     }
@@ -71,6 +84,9 @@ class RecordComments extends Component
     public function editRecordComment($recordCommentId)
     {
         $recordComment = $this->findOwnComment($recordCommentId);
+        if (is_null($recordComment)) {
+            return;
+        }
         $this->successMessage = null;
         $this->selectedRecordCommentId = $recordCommentId;
         $this->editContent = $recordComment->content;
@@ -86,17 +102,21 @@ class RecordComments extends Component
         ]);
 
         $recordComment = $this->findOwnComment($recordCommentId);
+        if (is_null($recordComment)) {
+            return;
+        }
         $recordComment->content = $this->editContent;
         $recordComment->update();
         $this->selectedRecordCommentId = null;
-        $this->recordComments = RecordComment::where('record_id', $recordComment->record_id)
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $this->loadComments($recordComment->record_id);
     }
 
     public function deleteRecordComment($recordCommentId)
     {
         $comment = $this->findOwnComment($recordCommentId);
+        if (is_null($comment)) {
+            return;
+        }
         $comment->delete();
 
         $this->recordComments = $this->recordComments->except($recordCommentId);

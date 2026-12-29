@@ -460,16 +460,16 @@ Laravel 8 時共 216 個測試，試跑的每一版都通過；之後各步驟�
 
 ## 盤點時發現的既有問題
 
-都不是升級造成，盤點時已實際重現（第 7 項為檢視程式碼）。第 4、5、7 項在升級完成後已修正並補上測試，其餘尚未處理。
+都不是升級造成，盤點時已實際重現（第 7 項為檢視程式碼）。升級完成後已全部修正並補上測試。
 
-1. **篩選後無法換頁**：`JudgementComponent/Page.php` 的 `render()` 只要有搜尋或篩選條件就呼叫 `resetPage()`，因此超過 10 筆時永遠停在第 1 頁。應只在條件改變時重設。
-2. **社課影片顯示的日期是今天**：`livewire/course-video/page.blade.php` 讀取舊欄位 `date`，新社課不再寫入，`Carbon::parse(null)` 就變成今天。應改用 `start_date`。
-3. **可以重複報名同一社課**：`CourseController::register()` 沒有檢查，資料表也沒有唯一限制，提醒信可能重複寄送。
+1. **（已修正）篩選後無法換頁**：`JudgementComponent/Page.php` 的 `render()` 只要有搜尋或篩選條件就呼叫 `resetPage()`，因此超過 10 筆時永遠停在第 1 頁。改為只在條件改變時重設。
+2. **（已修正）社課影片顯示的日期是今天**：`livewire/course-video/page.blade.php` 讀取舊欄位 `date`，新社課不再寫入，`Carbon::parse(null)` 就變成今天。改用 `start_date`，早期社課沒有才用 `date`。
+3. **（已修正）可以重複報名同一社課**：`CourseController::register()` 沒有檢查，資料表也沒有唯一限制，提醒信可能重複寄送。改為鎖住社課後檢查；沒有加唯一限制，既有的重複資料也不會自動清除。
 4. **（已修正）網址帶不存在的編號會 500**：`/course/edit/{id}`、`/post/{id}/edit`、`/course/register/{id}`。報名那一個會先留下無效的報名紀錄才出錯。
 5. **（已修正，移除路由）兩個壞掉的路由**：`GET /post/{id}` 使用未定義的常數 `id`；`POST /record/imgur` 指向不存在的 `callImgurApi()`。
-6. **migration 無法完整 rollback**：`2023_05_22_204105_add_new_colume_to_courses_table.php` 的 `down()` 把 `date` 打成 `dete`。
+6. **（已修正）migration 無法完整 rollback**：`2023_05_22_204105_add_new_colume_to_courses_table.php` 的 `down()` 把 `date` 打成 `dete`，另有多個 `down()` 欄位名稱、資料表名稱寫錯或漏刪欄位。`MigrationRollbackTest` 會完整退回再重跑。
 7. **（已修正，儲存時重算）評分結果可能與輸入不符**：計算後再改欄位直接儲存，存的是舊分數。
-8. `MailController` 沒有路由，使用的 `mail.test` 樣板也不存在，可刪除。
+8. （已刪除）`MailController` 沒有路由，使用的 `mail.test` 樣板也不存在。
 
 ## 已決定
 

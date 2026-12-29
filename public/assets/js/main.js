@@ -136,6 +136,12 @@ document.addEventListener('DOMContentLoaded', () => {
         selector: '.glightbox'
     });
 
+    // Livewire 換頁後連結是新的元素，要重新綁定；先移除舊的，避免同一個連結綁兩次
+    window.Livewire?.hook('morphed', () => {
+        glightbox.baseEvents?.destroy();
+        glightbox.reload();
+    });
+
     /**
      * Animation on scroll function and init
      */

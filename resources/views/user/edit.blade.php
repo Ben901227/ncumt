@@ -35,22 +35,18 @@
                 <div class="row">
                   <div class="form-group col-md-6">
                     <label for="name_zh" class="form-label">中文姓名</label>
-                    <input type="text" name="name_zh" class="form-control" id="name_zh" value="{{ $user->name_zh }}" required>
+                    <input type="text" name="name_zh" class="form-control" id="name_zh" value="{{ old('name_zh', $user->name_zh) }}" required>
                   </div>
                   <div class="form-group col-md-6">
                     <label for="name_en" class="form-label">英文姓名</label>
-                    <input type="text" name="name_en" class="form-control" id="name_en" value="{{ $user->name_en }}" required>
+                    <input type="text" name="name_en" class="form-control" id="name_en" value="{{ old('name_en', $user->name_en) }}" required>
                   </div>
                 </div>
 
                 <div class="row">
                   <div class="form-group col-md-6">
                     <label for="nickname" class="form-label">暱稱</label>
-                    @if($user->nickname != null)
-                      <input type="text" name="nickname" class="form-control" id="nickname" value="{{ $user->nickname }}" >
-                    @else
-                      <input type="text" name="nickname" class="form-control" id="nickname" placeholder="請輸入你的暱稱">
-                    @endif
+                    <input type="text" name="nickname" class="form-control" id="nickname" placeholder="請輸入你的暱稱" value="{{ old('nickname', $user->nickname) }}">
                   </div>
                   <div class="form-group col-md-6">
                     <label for="position" class="form-label">職位</label>
@@ -65,11 +61,11 @@
                   </div>
                   <div class="form-group col-md-4">
                     <label for="phone" class="form-label">手機號碼</label>
-                    <input type="text" name="phone" class="form-control" id="phone" value="{{ $user->phone }}">
+                    <input type="text" name="phone" class="form-control" id="phone" value="{{ old('phone', $user->phone) }}">
                   </div>
                   <div class="form-group col-md-4">
                     <label for="email" class="form-label">電子郵件</label>
-                    <input type="email" name="email" class="form-control" id="email" value="{{ $user->email }}" required>
+                    <input type="email" name="email" class="form-control" id="email" value="{{ old('email', $user->email) }}" required>
                   </div>
                 </div>
                 <div class="row">

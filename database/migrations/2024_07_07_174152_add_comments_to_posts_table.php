@@ -33,14 +33,13 @@ class AddCommentsToPostsTable extends Migration
     public function down()
     {
         Schema::table('posts', function (Blueprint $table) {
+            $table->dropColumn(['create_user', 'modify_user']);
             $table->comment = null;
             $table->integer('type')->comment(null)->change();
             $table->smallInteger('pin')->default(0)->comment(null)->change();
             $table->string('title', 50)->comment(null)->change();
             $table->text('content')->comment(null)->change();
             $table->datetime('expired_at')->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();
         });
     }
 }

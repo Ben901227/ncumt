@@ -14,7 +14,10 @@ class ModifyUsersTable extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique('users_email_unique');
+            // down() 不還原這個限制，因為之後可能已有重複的信箱；退回後再執行時索引就不存在
+            if (Schema::hasIndex('users', 'users_email_unique')) {
+                $table->dropUnique('users_email_unique');
+            }
             $table->boolean('has_long_experience')->default(false)->nullable()->comment('是否有長程經驗');
             $table->boolean('has_river_experience')->default(false)->nullable()->comment('是否有溯溪經驗');
             $table->string('login_method')->nullable()->comment('登入方式');

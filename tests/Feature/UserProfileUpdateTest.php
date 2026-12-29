@@ -48,6 +48,21 @@ class UserProfileUpdateTest extends TestCase
         $this->assertSame('新名字', $member->fresh()->name_zh);
     }
 
+    public function test_edit_page_keeps_input_after_validation_error(): void
+    {
+        $member = $this->makeUser(Role::MEMBER, 'member@example.com');
+        $input = $this->payload(['phone' => 'abc']);
+
+        $page = $this->actingAs($member)->from(route('user.edit', $member->id))->followingRedirects()
+            ->put(route('user.update', $member->id), $input)
+            ->assertOk()
+            ->assertSee('手機號碼格式不正確');
+
+        foreach ($input as $value) {
+            $page->assertSee('value="' . $value . '"', false);
+        }
+    }
+
     public function test_member_cannot_update_another_users_profile(): void
     {
         $member = $this->makeUser(Role::MEMBER, 'member@example.com');

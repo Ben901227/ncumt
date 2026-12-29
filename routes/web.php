@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::fallback(function () {
     $randomNumber = rand(1, 4) . '';
-    return view('404', ['randomNumber' => $randomNumber]);
+    return response()->view('404', ['randomNumber' => $randomNumber], 404);
 });
 
 Route::get('/aboutus', function () {

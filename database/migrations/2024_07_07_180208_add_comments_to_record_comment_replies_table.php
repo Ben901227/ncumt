@@ -31,12 +31,11 @@ class AddCommentsToRecordCommentRepliesTable extends Migration
     public function down()
     {
         Schema::table('record_comment_replies', function (Blueprint $table) {
+            $table->dropColumn(['create_user', 'modify_user']);
             $table->comment = null;
             $table->text('content')->comment(null)->change();
             $table->unsignedBigInteger('record_comment_id')->comment(null)->change();
             $table->unsignedBigInteger('record_id')->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();;
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();;
         });
     }
 }

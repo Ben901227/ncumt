@@ -63,7 +63,7 @@ class CourseMailTest extends TestCase
             ->from(route('course.showRegister'))
             ->post(route('course.register', $course->id))
             ->assertRedirect(route('course.showRegister'))
-            ->assertSessionHas('status', fn ($status) => str_contains($status, '「地圖判讀」社課報名完成'));
+            ->assertSessionHas('status', '測試「地圖判讀」社課報名完成');
 
         $record = CourseRecord::sole();
         $this->assertEquals([$member->id, $course->id], [$record->user_id, $record->course_id]);
@@ -82,6 +82,21 @@ class CourseMailTest extends TestCase
 
         $this->assertSame(0, CourseRecord::count());
         Mail::assertNothingQueued();
+    }
+
+    public function test_registering_twice_keeps_one_record_and_sends_one_mail(): void
+    {
+        Mail::fake();
+        $course = $this->createCourse();
+        $this->actingAs($this->createUser())->from(route('course.showRegister'));
+
+        $this->post(route('course.register', $course->id));
+        $this->post(route('course.register', $course->id))
+            ->assertRedirect(route('course.showRegister'))
+            ->assertSessionHas('status', '你已經報名過「地圖判讀」，不需要重複報名');
+
+        $this->assertSame(1, CourseRecord::count());
+        Mail::assertQueued(CourseRegister::class, 1);
     }
 
     /** 不用 Mail::fake()，讓信件真的經過佇列序列化與 mailer（phpunit.xml 使用 array transport） */

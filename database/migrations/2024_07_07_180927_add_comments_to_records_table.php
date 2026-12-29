@@ -35,6 +35,7 @@ class AddCommentsToRecordsTable extends Migration
     public function down()
     {
         Schema::table('records', function (Blueprint $table) {
+            $table->dropColumn(['create_user', 'modify_user']);
             $table->string('name')->comment(null)->change();
             $table->string('image')->comment(null)->change();
             $table->text('content')->comment(null)->change();
@@ -42,8 +43,6 @@ class AddCommentsToRecordsTable extends Migration
             $table->date('start_date')->comment(null)->change();
             $table->date('end_date')->comment(null)->change();
             $table->longText('description')->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();
         });
     }
 }

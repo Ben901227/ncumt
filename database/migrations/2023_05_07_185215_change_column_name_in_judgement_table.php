@@ -27,8 +27,8 @@ class ChangeColumnNameInJudgementTable extends Migration
     public function down()
     {
         Schema::table('judgements', function (Blueprint $table) {
-            $table->renameColumn('normoal_day', 'nomal_day');
-            $table->renameColumn('abnormoal_day', 'abnomal_day');
+            $table->renameColumn('normal_day', 'nomoal_day');
+            $table->renameColumn('abnormal_day', 'abnomoal_day');
         });
     }
 }

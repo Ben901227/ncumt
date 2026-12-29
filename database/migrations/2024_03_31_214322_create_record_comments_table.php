@@ -33,6 +33,6 @@ class CreateRecordCommentsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('comments');
+        Schema::dropIfExists('record_comments');
     }
 }

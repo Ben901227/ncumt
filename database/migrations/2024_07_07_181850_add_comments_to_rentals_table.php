@@ -33,14 +33,13 @@ class AddCommentsToRentalsTable extends Migration
     public function down()
     {
         Schema::table('rentals', function (Blueprint $table) {
+            $table->dropColumn(['create_user', 'modify_user']);
             $table->comment = null;
             $table->unsignedBigInteger('user_id')->comment(null)->change();
             $table->date('rental_date')->comment(null)->change();
             $table->date('return_date')->comment(null)->change();
             $table->date('actual_return_date')->comment(null)->change();
             $table->integer('rental_amount')->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();
         });
     }
 }

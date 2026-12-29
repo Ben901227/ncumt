@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Course extends Model
 {
@@ -13,6 +14,14 @@ class Course extends Model
         'start_date' => 'datetime',
         'end_date' => 'datetime',
     ];
+
+    /** 早期的社課只有 date，之後改用 start_date */
+    public function displayDate(): string
+    {
+        $date = $this->start_date ?? $this->date;
+
+        return $date ? Carbon::parse($date)->format('Y.m.d') : '';
+    }
 
     public function courseRecord(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

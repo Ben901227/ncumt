@@ -43,11 +43,12 @@
                                     </div>
                                 @endif
                             </div>
-                            @if($selectedRecordCommentId == null)
+                            {{-- key 要固定，元件重建會清掉打到一半的回覆；編輯評論時只隱藏 --}}
+                            <div @class(['d-none' => $selectedRecordCommentId !== null])>
                                 <livewire:record-comment.record-comment-replies :recordCommentId="$recordComment->id"
-                                                                 :replyCount="$recordComment->replies->count()"
-                                                                 wire:key="recordCommentReplies-{{ $recordComment->id }}-{{ now() }}"/>
-                            @endif
+                                                                                 :replyCount="$recordComment->replies->count()"
+                                                                                 wire:key="recordCommentReplies-{{ $recordComment->id }}"/>
+                            </div>
                         </div>
                     </div>
                 @endforeach

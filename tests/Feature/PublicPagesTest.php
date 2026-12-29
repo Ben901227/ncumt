@@ -187,6 +187,6 @@ class PublicPagesTest extends TestCase
 
     public function test_unknown_url_uses_fallback_page(): void
     {
-        $this->get('/no-such-page')->assertOk()->assertViewIs('404');
+        $this->get('/no-such-page')->assertNotFound()->assertViewIs('404');
     }
 }

@@ -54,7 +54,7 @@ class MissingPageTest extends TestCase
     #[DataProvider('removedPages')]
     public function test_unfinished_page_shows_not_found_page(string $url): void
     {
-        $this->actingAs($this->createUser(Role::DESIGN))->get($url)->assertViewIs('404');
+        $this->actingAs($this->createUser(Role::DESIGN))->get($url)->assertNotFound()->assertViewIs('404');
     }
 
     public function test_every_route_points_to_an_existing_method(): void

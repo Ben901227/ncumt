@@ -49,8 +49,7 @@ class AddCommentsToUsersTable extends Migration
             $table->integer('token_tg')->nullable()->comment(null)->change();
             $table->integer('token_line')->nullable()->comment(null)->change();
             $table->string('remember_token')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('create_user')->nullable()->comment(null)->change();
-            $table->unsignedBigInteger('modify_user')->nullable()->comment(null)->change();
+            $table->dropColumn(['create_user', 'modify_user']);
         });
     }
 }

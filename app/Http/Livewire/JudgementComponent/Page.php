@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\JudgementComponent;
 
 use App\Models\Judgement;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
@@ -29,6 +30,24 @@ class Page extends Component
         $this->resetPage();
     }
 
+    // 條件改變時回到第一頁，否則停在後面的頁數會看到空白結果
+    public function updatedSearchTerm()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSelectedLevel()
+    {
+        $this->resetPage();
+    }
+
+    private function filteredJudgements(): Builder
+    {
+        return Judgement::query()
+            ->when($this->searchTerm, fn ($query, $name) => $query->where('name', 'like', "%{$name}%"))
+            ->when($this->selectedLevel, fn ($query, $level) => $query->where('result_level', 'like', "{$level}%"));
+    }
+
     public function render()
     {
         $levelArray = ["一", "二", "三a", "三b", "四a", "四b"];
@@ -36,23 +55,7 @@ class Page extends Component
         $judgementsColumnName = Schema::getColumnListing('judgements');
         $amountOfJudgementColumns = count($judgementsColumnName);
 
-        // 查詢和篩選資料
-        $query = Judgement::orderBy('updated_at', 'desc');
-
-        if (!empty($this->searchTerm) || !empty($this->selectedLevel)) {
-            $query->where('name', 'like', '%' . $this->searchTerm . '%')
-                ->where('result_level', 'like', $this->selectedLevel . '%');
-
-            // 重置頁數確保有結果
-            if ($query->exists()) {
-                $this->resetPage();
-            }
-
-        }
-
-
-
-        $judgements = $query->paginate($this->amountOfPage);
+        $judgements = $this->filteredJudgements()->orderBy('updated_at', 'desc')->paginate($this->amountOfPage);
 
         return view('livewire.judgement-component.page', [
             'judgements' => $judgements,
@@ -74,14 +77,10 @@ class Page extends Component
         abort_unless(Auth::user()?->isOfficer(), 403);
 
         Judgement::findOrFail($id)->delete();
-        session()->flash('status', '評分紀錄刪除成功！');
-        $currentPage = $this->getPage();
-        $totalPages = ceil(Judgement::count() / $this->amountOfPage);
+        // 畫面不會重新載入，用 now() 只在這次更新顯示
+        session()->now('status', '評分紀錄刪除成功！');
 
-        if ($currentPage > $totalPages) {
-            $this->gotoPage($totalPages);
-        } else {
-            $this->gotoPage($currentPage);
-        }
+        $lastPage = max(1, (int) ceil($this->filteredJudgements()->count() / $this->amountOfPage));
+        $this->setPage(min($this->getPage(), $lastPage));
     }
 }
