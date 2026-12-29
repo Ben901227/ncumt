@@ -23,20 +23,24 @@
                                     <label for="title" class="form-label">社課名稱</label>
                                     <input type="text" name="title" class="form-control" id="title"
                                            placeholder="請輸入社課名稱" value="{{ old('title') }}" required>
+                                    @error('title') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="description" class="form-label">社課簡介 </label>
-                                    <textarea name="description" class="form-control" id="description"
+                                    <textarea name="description" class="form-control" id="description" required
                                               placeholder="請輸入社課簡介">{{ old('description') }}</textarea>
+                                    @error('description') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-6">
                                         <label for="date_start" class="form-label">開始時間</label>
                                         <input type="datetime-local" class="form-control" name="start_date" value="{{ old('start_date') }}" required>
+                                        @error('start_date') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="end_date" class="form-label">結束時間</label>
                                         <input type="datetime-local" class="form-control" name="end_date" value="{{ old('end_date') }}" required>
+                                        @error('end_date') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                 </div>
                                 <div class="row">
@@ -44,11 +48,13 @@
                                         <label for="speaker" class="form-label">社課講師</label>
                                         <input type="text" name="speaker" class="form-control" id="speaker"
                                                placeholder="請輸入社課講師" value="{{ old('speaker') }}" required>
+                                        @error('speaker') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="location" class="form-label">社課地點</label>
                                         <input type="text" class="form-control" id="location" name="location"
                                                placeholder="請輸入社課地點" value="{{ old('location') }}" required>
+                                        @error('location') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                 </div>
                                 <div class="form-group">

@@ -239,7 +239,7 @@ class OfficerContentTest extends TestCase
         $this->post(route('record.store'), $this->recordPayload(['image' => $this->image()]));
         $record = Record::sole();
         $this->put(route('record.update', $record->id), $this->recordPayload(['end_date' => '2025-12-31']))
-            ->assertSessionHas('status', '結束日期需在開始日期之後，請再次確認。');
+            ->assertSessionHasErrors(['end_date' => '結束日期需在開始日期之後。']);
         $this->assertSame('2026-01-02', $record->fresh()->end_date);
     }
 

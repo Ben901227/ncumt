@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Record;
+use App\Rules\FitsTextColumn;
 use App\Traits\ImageTrait;
+use App\Traits\OfficerFormTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -13,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class RecordController extends Controller
 {
-    use ImageTrait;
+    use ImageTrait, OfficerFormTrait;
 
     /**
      * Display a listing of the resource.
@@ -50,20 +52,7 @@ class RecordController extends Controller
      */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'end_date' => 'after_or_equal:start_date',
-            'image' => $this->imageRules(),
-            'CKeditor' => 'required',
-
-        ], array_merge($this->imageMessages(), [
-            'end_date.after_or_equal' => '結束日期需在開始日期之後。',
-            'image.required' => '請上傳封面照。',
-            'CKeditor.required' => '請填寫紀錄內容。',
-        ]));
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput($request->all());
-        }
+        $this->validateRecord($request, 'required');
 
         $file = $request->image;
         $folder_name = "uploads/images/records";
@@ -123,16 +112,7 @@ class RecordController extends Controller
     {
         $record = Record::findOrFail($id);
 
-        $request->validate(['image' => $this->imageRules('nullable')], $this->imageMessages());
-
-        $validator = Validator::make($request->all(), [
-            'end_date' => 'after_or_equal:start_date',
-            'CKeditor' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()->with('status','結束日期需在開始日期之後，請再次確認。')->withInput();
-        }
+        $this->validateRecord($request, 'nullable');
 
         $oldImage = $record->image;
         if($request->image) {
@@ -198,5 +178,26 @@ class RecordController extends Controller
             'uploaded' => 1,
             'url' => asset($folder_name . '/' . $fileName),
         ]);
+    }
+
+    private function validateRecord(Request $request, string $imagePresence): void
+    {
+        $this->validateForm($request, [
+            'name'        => 'required|string|max:255',
+            'description' => 'required|string',
+            'category'    => 'required|in:0,1,2',
+            'start_date'  => 'required|date_format:Y-m-d',
+            'end_date'    => 'bail|required|date_format:Y-m-d|after_or_equal:start_date',
+            'image'       => $this->imageRules($imagePresence),
+            'CKeditor'    => ['required', 'string', new FitsTextColumn()],
+        ], [
+            'name' => '路線名稱', 'description' => '路線簡介', 'category' => '路線類別',
+            'start_date' => '出發日期', 'end_date' => '結束日期', 'CKeditor' => '紀錄內容',
+        ], [
+            'category.required' => '請選擇路線類別',
+            'end_date.after_or_equal' => '結束日期需在開始日期之後。',
+            'image.required' => '請上傳封面照。',
+            'CKeditor.required' => '請填寫紀錄內容。',
+        ] + $this->imageMessages());
     }
 }

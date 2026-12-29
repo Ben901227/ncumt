@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Post;
+use App\Rules\FitsTextColumn;
+use App\Traits\OfficerFormTrait;
 
 class PostController extends Controller
 {
+    use OfficerFormTrait;
+
     /**
      * Display a listing of the resource.
      *
@@ -41,7 +45,7 @@ class PostController extends Controller
      */
     public function store(Request $request)
     {
-        $this->validateContent($request);
+        $this->validatePost($request);
 
         $post = new Post();
         $post->user_id = Auth::user()->id;
@@ -56,17 +60,6 @@ class PostController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        $post = Post::where('id', id)->first();
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int  $id
@@ -74,7 +67,7 @@ class PostController extends Controller
      */
     public function edit($id)
     {
-        $post = Post::Find($id);
+        $post = Post::findOrFail($id);
         return view('post.edit', compact('post'));
     }
 
@@ -87,9 +80,9 @@ class PostController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $this->validateContent($request);
+        $post = Post::findOrFail($id);
+        $this->validatePost($request);
 
-        $post = Post::find($id);
         $post->user_id = Auth::user()->id;
         $post->type = $request->input('type');
         $post->pin = $request->input('pin');
@@ -117,8 +110,17 @@ class PostController extends Controller
     /**
      * 內文欄位被 CKEditor 隱藏，瀏覽器的 required 會擋住送出又無法顯示提示，所以在後端檢查
      */
-    private function validateContent(Request $request): void
+    private function validatePost(Request $request): void
     {
-        $request->validate(['content' => 'required|string'], ['content.required' => '請輸入公告內容']);
+        $this->validateForm($request, [
+            'title'      => 'required|string|max:50',
+            'type'       => 'required|in:0,1,2',
+            'pin'        => 'required|in:0,1',
+            'expired_at' => ['required', self::DATE_TIME],
+            'content'    => ['required', 'string', new FitsTextColumn()],
+        ], ['title' => '公告標題', 'type' => '公告類別', 'pin' => '是否置頂', 'expired_at' => '過期時間', 'content' => '公告內容'], [
+            'type.required' => '請選擇公告類別',
+            'pin.required'  => '請選擇是否置頂',
+        ]);
     }
 }

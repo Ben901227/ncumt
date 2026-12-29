@@ -180,6 +180,58 @@ class LivewireListingTest extends TestCase
         $this->assertEquals(['奇萊南華', 91, 'A'], [$judgement->name, $judgement->score, $judgement->result_level]);
     }
 
+    /** 計算後再改欄位直接儲存，要存新的分數，不是畫面上那次計算的 */
+    public function test_saving_after_changing_a_field_stores_the_new_score(): void
+    {
+        $this->actingAs($this->createUser(Role::GUIDE_MEMBER));
+
+        Livewire::test(JudgementForm::class, ['mode' => Mode::CREATE->value])
+            ->set([
+                'name' => '奇萊南華', 'normal_day' => 2, 'abnormal_day' => 1, 'trip_tag' => 1, 'level' => 2,
+                'road' => 5, 'terrain' => 5, 'plant' => 5, 'energy' => 2, 'water' => 1,
+            ])
+            ->call('calculate')
+            ->set('level', 5)
+            ->call('submit')
+            ->assertHasNoErrors();
+
+        $judgement = Judgement::sole();
+        $this->assertEquals([5, 116, 'S+'], [$judgement->level, $judgement->score, $judgement->result_level]);
+    }
+
+    public function test_editing_without_calculating_stores_the_new_score(): void
+    {
+        $judgement = $this->createJudgement('玉山主峰');
+        $this->actingAs($this->createUser(Role::GUIDE_MEMBER));
+
+        Livewire::test(JudgementForm::class, ['mode' => Mode::EDIT->value, 'judgementId' => $judgement->id])
+            ->set('level', 5)
+            ->call('submit')
+            ->assertRedirect(route('judgement.index'));
+
+        $judgement->refresh();
+        $this->assertEquals([5, 69, 'B'], [$judgement->level, $judgement->score, $judgement->result_level]);
+    }
+
+    /** 資料庫存不下的值要提示，不能出現 500 */
+    public function test_judgement_form_rejects_values_too_large_to_store(): void
+    {
+        $this->actingAs($this->createUser(Role::GUIDE_MEMBER));
+
+        Livewire::test(JudgementForm::class, ['mode' => Mode::CREATE->value])
+            ->set([
+                'name' => str_repeat('山', 256), 'normal_day' => 99999999999, 'abnormal_day' => 99999999999, 'level' => 0,
+                'road' => 0, 'terrain' => 0, 'plant' => 0, 'energy' => 0, 'water' => 99999999999,
+            ])
+            ->call('submit')
+            ->assertHasErrors(['name' => 'max', 'normal_day' => 'max', 'abnormal_day' => 'max', 'water' => 'max'])
+            ->assertSee('路線名稱不能超過 255 個字')
+            ->assertSee('傳統路天數不得大於 999')
+            ->assertSee('多背水天數不得大於 999');
+
+        $this->assertSame(0, Judgement::count());
+    }
+
     public function test_judgement_form_validates_input(): void
     {
         Livewire::test(JudgementForm::class, ['mode' => Mode::CREATE->value])

@@ -32,11 +32,13 @@
                                     <label for="name" class="form-label">路線名稱</label>
                                     <input type="text" name="name" class="form-control" id="name" placeholder="請輸入路線名稱"
                                            value="{{ old('name') }}" required>
+                                    @error('name') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="description" class="form-label">路線簡介 </label>
                                     <textarea name="description" class="form-control" id="description"
                                               placeholder="請輸入路線簡介" required>{{ old('description') }}</textarea>
+                                    @error('description') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="category" class="form-label">路線類別</label>
@@ -53,6 +55,7 @@
                                             <option value="2">溯溪</option>
                                         @endif
                                     </select>
+                                    @error('category') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-12">
@@ -64,6 +67,7 @@
                                         <label for="start_date">出發日期</label>
                                         <input type="date" class="form-control" id="start_date" name="start_date"
                                                value="{{ old('start_date') }}" required>
+                                        @error('start_date') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="end_date">結束日期</label>

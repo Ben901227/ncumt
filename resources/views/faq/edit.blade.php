@@ -22,11 +22,13 @@
               <div class="row">
                 <div class="form-group">
                   <label for="question" class="form-label">問題</label>                    
-                  <input type="text" name="question" class="form-control" id="question" value="{{ $faq->question }}" required>
+                  <input type="text" name="question" class="form-control" id="question" value="{{ old('question', $faq->question) }}" required>
+                  @error('question') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <div class="form-group">
                   <label for="answer" class="form-label">答案 </label>                    
-                  <textarea name="answer" class="form-control" id="answer" required>{{ $faq->answer}}</textarea>
+                  <textarea name="answer" class="form-control" id="answer" required>{{ old('answer', $faq->answer) }}</textarea>
+                  @error('answer') <span class="text-danger">{{ $message }}</span> @enderror
                 </div>
                 <div class="text-center">
                   <button type="submit">更新 FAQ</button>

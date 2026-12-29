@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Faq;
+use App\Traits\OfficerFormTrait;
 
 class FaqController extends Controller
 {
+    use OfficerFormTrait;
+
     /**
      * Display a listing of the resource.
      *
@@ -36,6 +39,8 @@ class FaqController extends Controller
      */
     public function store(Request $request)
     {
+        $this->validateFaq($request);
+
         $faq = new Faq();
         $faq->question = $request->input('question');
         $faq->answer = $request->input('answer');
@@ -79,6 +84,8 @@ class FaqController extends Controller
     public function update(Request $request, $id)
     {
         $faq = Faq::findOrFail($id);
+        $this->validateFaq($request);
+
         $faq->question = $request->input('question');
         $faq->answer = $request->input('answer');
 
@@ -99,5 +106,13 @@ class FaqController extends Controller
         $faq->delete();
         
         return redirect()->route('faq.index')->with('status','Faq 刪除成功');
+    }
+
+    private function validateFaq(Request $request): void
+    {
+        $this->validateForm($request, [
+            'question' => 'required|string|max:255',
+            'answer'   => 'required|string',
+        ], ['question' => '問題', 'answer' => '答案']);
     }
 }

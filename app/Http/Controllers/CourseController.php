@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Mail\Course\CourseRegister;
 use App\Models\Course;
 use App\Models\CourseRecord;
+use App\Rules\FitsTextColumn;
 use App\Traits\ImageTrait;
+use App\Traits\OfficerFormTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -13,7 +15,8 @@ use Illuminate\Support\Facades\Mail;
 
 class CourseController extends Controller
 {
-    use ImageTrait;
+    use ImageTrait, OfficerFormTrait;
+
     /**
      * Display a listing of the resource.
      *
@@ -91,13 +94,14 @@ class CourseController extends Controller
 
     public function register($id) {
 
+        $course = Course::findOrFail($id);
         $courseRecord = new CourseRecord();
 
-        $courseRecord->course_id = $id;
+        $courseRecord->course_id = $course->id;
         $courseRecord->user_id = auth()->user()->id;
         $courseRecord->save();
 
-        $msg = auth()->user()->name . '「' . $courseRecord->course->title. '」' . '社課報名完成';
+        $msg = auth()->user()->name . '「' . $course->title. '」' . '社課報名完成';
 
         Mail::to($courseRecord->user->email)
             ->later(now()->addSeconds(5), new CourseRegister($courseRecord));
@@ -123,7 +127,7 @@ class CourseController extends Controller
      */
     public function edit($id)
     {
-        $course = Course::find($id);
+        $course = Course::findOrFail($id);
 
         return view('course.edit', compact('course'));
     }
@@ -137,9 +141,8 @@ class CourseController extends Controller
      */
     public function update(Request $request, $id)
     {
+        $course = Course::findOrFail($id);
         $this->validateCourse($request, 'nullable');
-
-        $course = Course::find($id);
 
         $oldImage = $course->image;
         if($request->image) {
@@ -190,10 +193,21 @@ class CourseController extends Controller
     private function validateCourse(Request $request, string $imagePresence): void
     {
         // 連結會直接輸出成 href，不能接受 javascript: 等其他協定
-        $request->validate([
-            'image'    => $this->imageRules($imagePresence),
-            'videoURL' => ['nullable', 'regex:#^https?://#i'],
-            'pptURL'   => ['nullable', 'regex:#^https?://#i'],
+        $link = ['nullable', 'string', 'max:255', 'regex:#^https?://#i'];
+
+        $this->validateForm($request, [
+            'title'       => 'required|string|max:50',
+            'description' => ['required', 'string', new FitsTextColumn()],
+            'start_date'  => ['required', self::DATE_TIME],
+            'end_date'    => ['required', self::DATE_TIME],
+            'speaker'     => 'required|string|max:255',
+            'location'    => 'required|string|max:255',
+            'image'       => $this->imageRules($imagePresence),
+            'videoURL'    => $link,
+            'pptURL'      => $link,
+        ], [
+            'title' => '社課名稱', 'description' => '社課簡介', 'start_date' => '開始時間', 'end_date' => '結束時間',
+            'speaker' => '社課講師', 'location' => '社課地點', 'videoURL' => '連結', 'pptURL' => '連結',
         ], $this->imageMessages() + [
             'videoURL.regex' => '連結需以 http:// 或 https:// 開頭。',
             'pptURL.regex'   => '連結需以 http:// 或 https:// 開頭。',

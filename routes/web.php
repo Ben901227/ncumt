@@ -69,7 +69,6 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/course/showRecord/', [CourseController::class, 'showRecord'])->name('course.showRecord');
 
     //equipment
-    Route::get('/equipment/{name}', [EquipmentController::class, 'index'])->name('equipment.index');
     Route::get("/selectPersonalEquipment", [EquipmentController::class, 'selectPersonalEquipment'])->name('equipment.selectPersonalEquipment');
 
     //rental
@@ -85,7 +84,7 @@ Route::middleware(['previousPage'])->group(function () {
 Route::middleware(['checkRole'])->group(function () {
 
     //post
-    Route::resource('post', PostController::class);
+    Route::resource('post', PostController::class)->except('show');
 
     //calendar
     Route::resource('calendar', CalendarController::class);
@@ -109,7 +108,6 @@ Route::middleware(['checkRole'])->group(function () {
     Route::get('/record/edit/{id}', [RecordController::class, 'edit'])->name('record.edit');
     Route::put('/record/edit/{id}', [RecordController::class, 'update'])->name('record.update');
     Route::post('/record/upload', [RecordController::class, 'uploadImage'])->name('record.uploadImage');
-    Route::post('/record/imgur', [RecordController::class, 'callImgurApi'])->name('record.callImgurApi');
     Route::delete('/record/delete/{id}', [RecordController::class, 'delete'])->name('record.delete');
 
 

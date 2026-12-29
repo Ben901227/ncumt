@@ -35,26 +35,29 @@ class Form extends Component
     public $status;
 
     protected $rules = [
-        'name' => 'required|string',
-        'normal_day' => 'required|integer|min:0',
-        'abnormal_day' => 'required|integer|min:0',
+        'name' => 'required|string|max:255',
+        'normal_day' => 'required|integer|min:0|max:999',
+        'abnormal_day' => 'required|integer|min:0|max:999',
         'trip_tag' => 'required|in:0,1,2',
         'level' => 'required|in:0,1,2,3,4,5',
         'road' => 'required|integer|min:0|max:10',
         'terrain' => 'required|integer|min:0|max:10',
         'plant' => 'required|integer|min:0|max:10',
         'energy' => 'required|integer|min:0|max:4',
-        'water' => 'required|integer|min:0',
+        'water' => 'required|integer|min:0|max:999',
     ];
 
     protected $messages = [
         'name.required' => '請填寫路線名稱',
+        'name.max' => '路線名稱不能超過 255 個字',
         'normal_day.required' => '請輸入傳統路天數',
         'normal_day.integer' => '傳統路天數必須是數字',
         'normal_day.min' => '傳統路天數不得小於0',
+        'normal_day.max' => '傳統路天數不得大於 999',
         'abnormal_day.required' => '請輸入非傳統路天數',
         'abnormal_day.integer' => '非傳統路天數必須是數字',
         'abnormal_day.min' => '非傳統路天數不得小於0',
+        'abnormal_day.max' => '非傳統路天數不得大於 999',
         'trip_tag.required' => '請選擇行程',
         'trip_tag.in' => '行程選擇不正確',
         'level.required' => '請選擇路況分級',
@@ -78,6 +81,7 @@ class Form extends Component
         'water.required' => '請輸入多背水天數',
         'water.integer' => '多背水天數必須是數字',
         'water.min' => '多背水天數不得小於0',
+        'water.max' => '多背水天數不得大於 999',
     ];
 
     public function mount($mode)
@@ -103,8 +107,8 @@ class Form extends Component
     {
         abort_unless(Auth::user()?->isOfficer(), 403);
 
-        $this->validate();
-        if (!$this->validateDay()) {
+        // 計算後可能又改了欄位，儲存前一律用目前的欄位重算
+        if (!$this->calculate()) {
             return;
         }
 
@@ -138,11 +142,12 @@ class Form extends Component
         return view('livewire.judgement-component.form');
     }
 
-    public function calculate()
+    /** @return bool 欄位正確並算出分數時為 true */
+    public function calculate(): bool
     {
         $this->validate();
         if (!$this->validateDay()) {
-            return;
+            return false;
         }
 
         $levelScore = $this->calculateLevel($this->level, $this->road, $this->terrain, $this->plant);
@@ -152,6 +157,8 @@ class Form extends Component
         $this->totalScore = $this->calculateTripTag($score, $this->trip_tag);
         $this->resultLevel = $this->calculateRank($this->totalScore);
         $this->resultMessage = "路線名稱：{$this->name}\n路況分數：{$levelScore}\n天數分數：{$dayScore}\n體力分數：{$energyScore}\n總分：{$this->totalScore}\n難度等級：{$this->resultLevel}";
+
+        return true;
     }
 
     /**

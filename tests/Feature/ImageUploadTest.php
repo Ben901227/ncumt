@@ -223,9 +223,12 @@ class ImageUploadTest extends TestCase
         $this->post(route('course.store'), $this->coursePayload(['image' => $this->upload('a.png', $this->png())]));
         [$record, $course] = [Record::firstOrFail(), Course::firstOrFail()];
 
-        $this->put(route('record.update', $record->id), $this->recordPayload(['name' => '雪山', 'category' => 'x', 'image' => $this->upload('b.png', $this->png())]))
+        Record::updating(fn () => throw new \RuntimeException('模擬資料庫錯誤'));
+        Course::updating(fn () => throw new \RuntimeException('模擬資料庫錯誤'));
+
+        $this->put(route('record.update', $record->id), $this->recordPayload(['image' => $this->upload('b.png', $this->png())]))
             ->assertStatus(500);
-        $this->put(route('course.update', $course->id), $this->coursePayload(['title' => '繩結', 'start_date' => null, 'speaker' => null, 'image' => $this->upload('b.png', $this->png())]))
+        $this->put(route('course.update', $course->id), $this->coursePayload(['image' => $this->upload('b.png', $this->png())]))
             ->assertStatus(500);
 
         $this->assertContains($record->image, $this->storedFiles());

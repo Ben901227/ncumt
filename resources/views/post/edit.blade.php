@@ -22,6 +22,7 @@
                     <div class="form-group">
                         <label for="title" class="form-label">公告標題</label>                    
                         <input type="text" name="title" class="form-control" id="title" value="{{ old('title', $post->title) }}" required>
+                        @error('title') <span class="text-danger">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="row">
@@ -32,6 +33,7 @@
                             <option value="1" {{ old('type', $post->type) == 1 ? 'selected' : ''}}>社課相關</option>
                             <option value="2" {{ old('type', $post->type) == 2 ? 'selected' : ''}}>其他</option>
                         </select>
+                        @error('type') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
                         <div class="form-group col-md-6">
                         <label for="pin" class="form-label">公告置頂</label>
@@ -39,11 +41,13 @@
                             <option value="0" {{ old('pin', $post->pin) == 0 ? 'selected' : ''}}>非置頂</option>
                             <option value="1" {{ old('pin', $post->pin) == 1 ? 'selected' : ''}}>置頂</option>
                         </select>
+                        @error('pin') <span class="text-danger">{{ $message }}</span> @enderror
                         </div>
                     </div>
                     <div class="form-group ">
                         <label for="expired_at">過期時間</label>
                         <input type="datetime-local" class="form-control" id="expired_at" name="expired_at" value="{{ old('expired_at', $post->expired_at) }}" required>
+                        @error('expired_at') <span class="text-danger">{{ $message }}</span> @enderror
                     </div>
                     <div class="form-group">
                         <label for="content" class="form-label">公告內容 </label>                    

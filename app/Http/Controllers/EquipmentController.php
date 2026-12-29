@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Equipment;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -13,17 +12,6 @@ class EquipmentController extends Controller
     public function selectPersonalEquipment(): Factory|View|Application
     {
         return view('equipment.selectPersonalEquipment');
-    }
-
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function index($name)
-    {
-        $equipments = Equipment::orderBy('created_at','desc')->where('name', $name)->where('status', 0)->get();
-        return view('equipment.equipment',compact('equipments', 'name'));
     }
 
     /**

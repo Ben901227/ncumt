@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Traits\OfficerFormTrait;
 use Illuminate\Http\Request;
 
 class CalendarController extends Controller
 {
+    use OfficerFormTrait;
+
     /**
      * Display a listing of the resource.
      *
@@ -48,6 +51,8 @@ class CalendarController extends Controller
      */
     public function store(Request $request)
     {
+        $this->validateEvent($request);
+
         $event = new Event();
         $event->title = $request->input('title');
         $event->category = $request->input('category');
@@ -76,7 +81,7 @@ class CalendarController extends Controller
      */
     public function edit($id)
     {
-        $event = Event::find($id);
+        $event = Event::findOrFail($id);
         return view('calendar.edit', compact('event'));
     }
 
@@ -89,7 +94,9 @@ class CalendarController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $event = Event::findorFail($id);
+        $event = Event::findOrFail($id);
+        $this->validateEvent($request);
+
         $event->title = $request->input('title');
         $event->category = $request->input('category');
         $event->start = $request->input('start');
@@ -109,5 +116,17 @@ class CalendarController extends Controller
         $event = Event::findorFail($id);
         $event->delete();
         return redirect()->route('index');
+    }
+
+    private function validateEvent(Request $request): void
+    {
+        $this->validateForm($request, [
+            'title'    => 'required|string|max:255',
+            'category' => 'required|in:0,1,2,3,4',
+            'start'    => ['required', self::DATE_TIME],
+            'end'      => ['required', self::DATE_TIME],
+        ], ['title' => '活動標題', 'category' => '活動類別', 'start' => '開始時間', 'end' => '結束時間'], [
+            'category.required' => '請選擇活動類別',
+        ]);
     }
 }

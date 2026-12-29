@@ -14,14 +14,6 @@
                     </div>
                 </div>
 
-                @if (session('status'))
-                    <div class="row justify-content-center">
-                        <div class="col-lg-8 text-center">
-                            <h6 class="alert alert-danger">結束日期需在開始日期之後，請再次確認。</h6>
-                        </div>
-                    </div>
-                @endif
-
                 <div class="row justify-content-center">
                     <div class="col-md-8">
                         <div class="form">
@@ -33,11 +25,13 @@
                                     <label for="name" class="form-label">路線名稱</label>
                                     <input type="text" name="name" class="form-control" id="name"
                                            value="{{ old('name', $record->name) }}" required>
+                                    @error('name') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="description" class="form-label">路線簡介 </label>
                                     <textarea name="description" class="form-control" id="description"
                                               required>{{ old('description', $record->description) }}</textarea>
+                                    @error('description') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="form-group">
                                     <label for="category" class="form-label">路線類別</label>
@@ -46,6 +40,7 @@
                                         <option value="1" {{ old('category', $record->category) == 1 ? 'selected' : ''}}>高山</option>
                                         <option value="2" {{ old('category', $record->category) == 2 ? 'selected' : ''}}>溯溪</option>
                                     </select>
+                                    @error('category') <span class="text-danger">{{ $message }}</span> @enderror
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-12">
@@ -57,6 +52,7 @@
                                         <label for="start_date">出發日期</label>
                                         <input type="date" class="form-control" id="start_date" name="start_date"
                                                value="{{ old('start_date', $record->start_date) }}" required>
+                                        @error('start_date') <span class="text-danger">{{ $message }}</span> @enderror
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label for="end_date">結束日期</label>

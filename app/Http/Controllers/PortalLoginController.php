@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\Common;
 use App\Enums\LoginMethod;
 use App\Models\User;
+use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -29,13 +31,21 @@ class PortalLoginController extends Controller
         return Socialite::with('portal')->redirect();
     }
 
-    public function handleProviderCallback(): \Illuminate\Http\RedirectResponse
+    public function handleProviderCallback(Request $request): \Illuminate\Http\RedirectResponse
     {
+        // 在 Portal 按拒絕時只會帶 error，沒有可以換取資料的 code
+        if (!$request->filled('code')) {
+            return redirect()->route('portal.index')->with('status', '尚未完成 Portal 授權，請重新登入。');
+        }
+
         try {
             $user_portal = Socialite::with('portal')->user();
         } catch (InvalidStateException $e) {
             // state 不符代表這次登入不是由此瀏覽器發起，或 session 已過期
             return redirect()->route('portal.index')->with('status', '登入逾時或驗證失敗，請重新登入。');
+        } catch (GuzzleException $e) {
+            report($e);
+            return redirect()->route('portal.index')->with('status', 'Portal 暫時無法使用，請稍後再試。');
         }
 
         $portalIdentifier = (string) $user_portal->getId();
