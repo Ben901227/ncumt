@@ -280,6 +280,37 @@ class PortalLoginTest extends TestCase
         Exceptions::assertReported(ServerException::class);
     }
 
+    /** @return array<string, array{string, string}> token 端點與使用者資料端點的回應內容 */
+    public static function malformedPortalResponses(): array
+    {
+        $token = '{"access_token":"token"}';
+
+        return [
+            'token is a web page'       => ['<html>maintenance</html>', '{}'],
+            'token is missing'          => ['{"error":"server_error"}', '{}'],
+            'profile is a web page'     => [$token, '<html>maintenance</html>'],
+            'profile without identifier' => [$token, '{"chineseName":"王小明","email":"guest@example.com"}'],
+            'profile with empty identifier' => [$token, '{"identifier":"","email":"guest@example.com"}'],
+        ];
+    }
+
+    /** Portal 回 200 但內容不對時，不能出現 500，也不能登入或建立帳號 */
+    #[DataProvider('malformedPortalResponses')]
+    public function test_malformed_portal_response_returns_to_login_page_and_is_reported(string $token, string $profile): void
+    {
+        Exceptions::fake();
+        $this->fakePortalResponses(new Response(200, [], $token), new Response(200, [], $profile));
+
+        $this->withSession(['state' => 'valid-state'])
+            ->get('/portal/callback?code=code&state=valid-state')
+            ->assertRedirect(route('portal.index'))
+            ->assertSessionHas('status', 'Portal 暫時無法使用，請稍後再試。');
+
+        $this->assertGuest();
+        $this->assertSame(0, User::count());
+        Exceptions::assertReported(\UnexpectedValueException::class);
+    }
+
     public function test_login_log_only_contains_user_id(): void
     {
         Log::spy();

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
+use UnexpectedValueException;
 
 class PortalLoginController extends Controller
 {
@@ -43,7 +44,8 @@ class PortalLoginController extends Controller
         } catch (InvalidStateException $e) {
             // state 不符代表這次登入不是由此瀏覽器發起，或 session 已過期
             return redirect()->route('portal.index')->with('status', '登入逾時或驗證失敗，請重新登入。');
-        } catch (GuzzleException $e) {
+        } catch (GuzzleException|UnexpectedValueException $e) {
+            // 連不上、回傳錯誤，或回 200 但內容不是預期的格式
             report($e);
             return redirect()->route('portal.index')->with('status', 'Portal 暫時無法使用，請稍後再試。');
         }

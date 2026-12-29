@@ -7,6 +7,7 @@ use Illuminate\Support\Arr;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\ProviderInterface;
 use Laravel\Socialite\Two\User;
+use UnexpectedValueException;
 
 class PortalBaseProvider extends AbstractProvider implements ProviderInterface
 {
@@ -75,7 +76,12 @@ class PortalBaseProvider extends AbstractProvider implements ProviderInterface
             $postKey => $this->getTokenFields($code),
         ]);
 
-        return json_decode($response->getBody(), true);
+        $token = json_decode($response->getBody(), true);
+        if (blank(Arr::get($token, 'access_token'))) {
+            throw new UnexpectedValueException('Portal token response has no access_token.');
+        }
+
+        return $token;
     }
 
     /**
@@ -83,6 +89,11 @@ class PortalBaseProvider extends AbstractProvider implements ProviderInterface
      */
     protected function mapUserToObject(array $user): User
     {
+        // 帳號以 identifier 比對，沒有值時不能繼續，否則可能對到別人的帳號
+        if (blank($user['identifier'] ?? null)) {
+            throw new UnexpectedValueException('Portal user response has no identifier.');
+        }
+
         return (new User)->setRaw($user)->map([
             'id' => $user['identifier'],
             'name' => Arr::get($user, 'chinese_name'),

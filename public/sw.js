@@ -14,18 +14,6 @@ const filesToCache = [
     '/offline.html'
 ];
 
-const checkResponse = function (request) {
-    return new Promise(function (fulfill, reject) {
-        fetch(request).then(function (response) {
-            if (response.status !== 404) {
-                fulfill(response);
-            } else {
-                reject();
-            }
-        }, reject);
-    });
-};
-
 const addToCache = function (request) {
     return caches.open("offline").then(function (cache) {
         return fetch(request).then(function (response) {
@@ -47,7 +35,8 @@ const returnFromCache = function (request) {
 };
 
 self.addEventListener("fetch", function (event) {
-    event.respondWith(checkResponse(event.request).catch(function () {
+    // 只有連不上網站才用離線頁；404 等錯誤頁是網站的正常回應，要原樣顯示
+    event.respondWith(fetch(event.request).catch(function () {
         return returnFromCache(event.request);
     }));
     if(!event.request.url.startsWith('http')){
